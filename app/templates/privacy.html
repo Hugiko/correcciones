@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Privacidad{% endblock %}
+{% block content %}
+<article class="card prose">
+  <h1>Aviso de privacidad</h1>
+  <p class="muted">Información básica conforme al Reglamento General de Protección de Datos (RGPD) y la LOPDGDD.</p>
+
+  <h2>Responsable</h2>
+  <p>{{ privacy_controller | capitalize }}{% if privacy_contact %} — contacto: {{ privacy_contact }}{% endif %}.</p>
+
+  <h2>Qué datos tratamos y para qué</h2>
+  <ul>
+    <li>Nombre, usuario y correo electrónico: para darte acceso y avisarte cuando una corrección esté lista.</li>
+    <li>Los PDF de las tareas que entregas y sus correcciones: para corregir tu trabajo y que puedas consultarlo.</li>
+  </ul>
+  <p>Base legal: la prestación del servicio de clases acordado y, en el caso de menores de 14 años, el consentimiento de su madre, padre o tutor legal.</p>
+
+  <h2>Quién más interviene (encargados del tratamiento)</h2>
+  <ul>
+    <li><strong>Google (Gemini API)</strong>: analiza el enunciado y tu entrega para proponer una corrección. No se le envía tu nombre ni tu correo. El profesor revisa siempre la corrección antes de enviártela.</li>
+    <li><strong>Supabase</strong>: almacena los archivos PDF en espacios privados.</li>
+    <li><strong>Render</strong> y el proveedor de la base de datos: alojan la aplicación y sus datos.</li>
+    <li><strong>Resend</strong>: envía el correo de aviso (sin adjuntos).</li>
+  </ul>
+  <p>Algunos de estos proveedores pueden tratar datos fuera del Espacio Económico Europeo con las garantías previstas en el RGPD (cláusulas contractuales tipo o marco de privacidad UE-EE. UU.).</p>
+
+  <h2>Cuánto tiempo</h2>
+  <p>Mientras dure la relación de clases. Después, el profesor elimina la cuenta y sus archivos, salvo que se pida conservarlos.</p>
+
+  <h2>Tus derechos</h2>
+  <p>Puedes solicitar el acceso, la rectificación, la supresión, la limitación, la portabilidad u oponerte al tratamiento escribiendo al responsable. También puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
+
+  <h2>Cookies</h2>
+  <p>Solo se usa una cookie técnica de sesión, imprescindible para mantenerte identificado. No hay cookies de publicidad ni de analítica.</p>
+</article>
+{% endblock %}

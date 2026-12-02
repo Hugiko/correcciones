@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, csrf %}
+{% block title %}{{ 'Editar alumno' if student else 'Nuevo alumno' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ student.display_name if student else 'Nuevo alumno' }}</h1>
+  <a class="btn" href="/admin/alumnos">← Alumnos</a>
+</div>
+
+<div class="grid-2">
+<section class="card">
+  <h2>Datos</h2>
+  {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="{{ '/admin/alumnos/%d' % student.id if student else '/admin/alumnos/nuevo' }}" class="form">
+    {{ csrf() }}
+    <label>Nombre completo
+      <input name="full_name" value="{{ form.full_name or '' }}" maxlength="150" required>
+    </label>
+    <label>Usuario (para entrar)
+      <input name="username" value="{{ form.username or '' }}" maxlength="64" pattern="[a-zA-Z0-9._\-]{3,64}" autocapitalize="none" required>
+      <small>Minúsculas, números, punto, guion o guion bajo.</small>
+    </label>
+    <label>Correo electrónico (para avisarle de las correcciones)
+      <input name="email" type="email" value="{{ form.email or '' }}" maxlength="254">
+    </label>
+    {% if not student %}
+    <label>Contraseña inicial
+      <input name="password" type="text" minlength="8" maxlength="72" autocomplete="new-password" required>
+      <small>Mínimo 8 caracteres. Dásela al alumno; podrá cambiarla.</small>
+    </label>
+    {% endif %}
+    <label class="check"><input type="checkbox" name="active" value="true" {{ 'checked' if form.active }}> Cuenta activa</label>
+    <button class="btn btn-primary" type="submit">Guardar</button>
+  </form>
+</section>
+
+{% if student %}
+<div>
+  <section class="card">
+    <h2>Restablecer contraseña</h2>
+    <form method="post" action="/admin/alumnos/{{ student.id }}/password" class="form">
+      {{ csrf() }}
+      <label>Nueva contraseña
+        <input name="password" type="text" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Déjalo vacío para generar una">
+      </label>
+      <button class="btn" type="submit">Restablecer</button>
+      <small class="muted">Cierra las sesiones abiertas del alumno.</small>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Tareas asignadas</h2>
+    {% if subs %}
+    <ul class="list">
+      {% for s in subs %}
+      <li><a href="/admin/entregas/{{ s.id }}">{{ s.task.title }}</a> {{ badge(s) }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Sin tareas.</p>{% endif %}
+  </section>
+
+  <section class="card card-danger">
+    <h2>Eliminar alumno</h2>
+    <p class="small">Se borrarán su cuenta, sus entregas y sus correcciones. No se puede deshacer.</p>
+    <form method="post" action="/admin/alumnos/{{ student.id }}/borrar" data-confirm="¿Eliminar a {{ student.display_name }} y todas sus entregas?">
+      {{ csrf() }}
+      <button class="btn btn-danger" type="submit">Eliminar</button>
+    </form>
+  </section>
+</div>
+{% endif %}
+</div>
+{% endblock %}

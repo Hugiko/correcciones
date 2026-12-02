@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Panel del profesor</h1>
+  <div class="actions">
+    <a class="btn" href="/admin/alumnos/nuevo">+ Alumno</a>
+    <a class="btn btn-primary" href="/admin/tareas/nueva">+ Tarea</a>
+  </div>
+</div>
+
+<div class="stats">
+  <a class="stat" href="/admin/entregas?estado=revision"><b>{{ counts.get(Status.REVISION, 0) }}</b><span>Para revisar</span></a>
+  <a class="stat" href="/admin/entregas?estado=corrigiendo"><b>{{ counts.get(Status.ENTREGADA, 0) + counts.get(Status.CORRIGIENDO, 0) }}</b><span>En corrección</span></a>
+  <a class="stat" href="/admin/entregas?estado=pendiente"><b>{{ counts.get(Status.PENDIENTE, 0) }}</b><span>Sin entregar</span></a>
+  <a class="stat" href="/admin/entregas?estado=enviada"><b>{{ counts.get(Status.ENVIADA, 0) }}</b><span>Enviadas</span></a>
+  <a class="stat {{ 'stat-alert' if counts.get(Status.ERROR) else '' }}" href="/admin/entregas?estado=error"><b>{{ counts.get(Status.ERROR, 0) }}</b><span>Con error</span></a>
+  <a class="stat" href="/admin/alumnos"><b>{{ n_students }}</b><span>Alumnos</span></a>
+</div>
+
+{% if errors %}
+<section class="card card-alert">
+  <h2>⚠ Correcciones con error</h2>
+  <p class="muted">El proceso automático falló. Abre cada una para ver el motivo, regenerarla o subir una corrección manual.</p>
+  <ul class="list">
+  {% for s in errors %}
+    <li><a href="/admin/entregas/{{ s.id }}">{{ s.task.title }} — {{ s.student.display_name }}</a>
+      <span class="muted small">{{ (s.error_message or '')[:140] }}</span></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Listas para revisar</h2>
+  {% if to_review %}
+  <table class="table">
+    <thead><tr><th>Tarea</th><th>Alumno</th><th>Corrección lista</th><th></th></tr></thead>
+    <tbody>
+    {% for s in to_review %}
+      <tr>
+        <td data-label="Tarea">{{ s.task.title }}</td>
+        <td data-label="Alumno">{{ s.student.display_name }}</td>
+        <td data-label="Lista">{{ s.correction_ready_at | dt }}</td>
+        <td><a class="btn btn-small btn-primary" href="/admin/entregas/{{ s.id }}">Revisar</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">No hay correcciones pendientes de revisar.</p>{% endif %}
+</section>
+
+{% if in_progress %}
+<section class="card">
+  <h2>En corrección automática</h2>
+  <ul class="list">
+  {% for s in in_progress %}
+    <li><a href="/admin/entregas/{{ s.id }}">{{ s.task.title }} — {{ s.student.display_name }}</a> {{ badge(s) }}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

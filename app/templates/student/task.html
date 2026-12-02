@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import student_badge, due, csrf %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ task.title }}</h1>
+    <p class="muted">{{ task.subject or '' }}{{ ' · ' if task.subject }}Fecha límite: {{ due(task) }} · {{ student_badge(sub) }}</p>
+  </div>
+  <a class="btn" href="/alumno">← Mis tareas</a>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Enunciado</h2>
+    {% if task.description %}<div class="pre">{{ task.description }}</div>{% endif %}
+    {% if task.statement_key %}
+      <p><a class="btn" href="/archivos/enunciado/{{ task.id }}" target="_blank" rel="noopener">Ver enunciado (PDF)</a>
+         <a class="btn" href="/archivos/enunciado/{{ task.id }}?descargar=1">Descargar</a></p>
+    {% elif not task.description %}<p class="muted">Tu profesor no ha adjuntado enunciado.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Tu entrega</h2>
+    {% if sub.solution_key %}
+      <p>Entregaste <a href="/archivos/solucion/{{ sub.id }}" target="_blank" rel="noopener">{{ sub.solution_filename }}</a>
+         el {{ sub.solution_uploaded_at | dt }}{% if sub.is_late %} <span class="badge badge-error">fuera de plazo</span>{% endif %}.</p>
+    {% else %}
+      <p class="muted">Todavía no has entregado esta tarea.</p>
+    {% endif %}
+
+    {% if sub.status == 'enviada' %}
+      <div class="flash flash-ok">¡Tu tarea ya está corregida!</div>
+      <p><a class="btn btn-primary" href="/archivos/correccion/{{ sub.id }}" target="_blank" rel="noopener">Ver corrección</a>
+         <a class="btn" href="/archivos/correccion/{{ sub.id }}?descargar=1">Descargar PDF</a></p>
+    {% elif sub.can_resubmit %}
+      {% if sub.solution_key %}
+        <div class="flash flash-info">Tu profesor está revisando la entrega. Mientras no esté corregida, puedes sustituirla por una nueva versión.</div>
+      {% endif %}
+      {% if task.due_date and is_past(task.due_date) %}
+        <div class="flash flash-warn">La fecha límite ya ha pasado: la entrega quedará marcada como fuera de plazo.</div>
+      {% endif %}
+      <form method="post" action="/alumno/tareas/{{ sub.id }}/entregar" enctype="multipart/form-data" class="form"
+            {% if sub.solution_key %}data-confirm="¿Sustituir tu entrega anterior por este archivo?"{% endif %}>
+        {{ csrf() }}
+        <label>{{ 'Nueva versión de tu solución' if sub.solution_key else 'Tu solución' }} (PDF, máx. {{ max_upload_mb }} MB)
+          <input type="file" name="solution" accept="application/pdf,.pdf" data-max-mb="{{ max_upload_mb }}" required>
+          <small>Si la haces a mano, escanéala con el móvil (p. ej. con la app de Google Drive o «Notas» del iPhone) y guárdala como PDF.</small>
+        </label>
+        <button class="btn btn-primary" type="submit">{{ 'Sustituir entrega' if sub.solution_key else 'Entregar' }}</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

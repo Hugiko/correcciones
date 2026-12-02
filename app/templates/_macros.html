@@ -1,0 +1,18 @@
+{% macro badge(sub) -%}
+<span class="badge badge-{{ sub.status }}">{{ sub.status_label }}</span>
+{%- endmacro %}
+
+{% macro student_badge(sub) -%}
+{% set cls = 'enviada' if sub.status == 'enviada' else ('pendiente' if sub.status == 'pendiente' else 'entregada') %}
+<span class="badge badge-{{ cls }}">{{ sub.student_status_label }}</span>
+{%- endmacro %}
+
+{% macro due(task) -%}
+{% if task.due_date %}
+  <span class="{{ 'late' if is_past(task.due_date) else '' }}">{{ task.due_date | dt }}</span>
+{% else %}<span class="muted">Sin fecha</span>{% endif %}
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{%- endmacro %}

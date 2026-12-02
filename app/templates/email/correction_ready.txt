@@ -1,0 +1,5 @@
+Hola {{ nombre }},
+
+tu tarea «{{ titulo }}» ya ha sido corregida. Entra en {{ url }} para ver la corrección.
+
+— {{ app_name }}

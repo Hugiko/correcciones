@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}{{ 'Editar tarea' if task else 'Nueva tarea' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ 'Editar tarea' if task else 'Nueva tarea' }}</h1>
+  <a class="btn" href="{{ '/admin/tareas/%d' % task.id if task else '/admin/tareas' }}">← Volver</a>
+</div>
+<section class="card">
+  {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="form"
+        action="{{ '/admin/tareas/%d/editar' % task.id if task else '/admin/tareas/nueva' }}">
+    {{ csrf() }}
+    <div class="grid-2">
+      <div>
+        <label>Título
+          <input name="title" value="{{ form.title or '' }}" maxlength="200" required>
+        </label>
+        <label>Asignatura / curso (opcional)
+          <input name="subject" value="{{ form.subject or '' }}" maxlength="120" placeholder="p. ej. Física 2.º Bachillerato">
+        </label>
+        <label>Descripción / indicaciones (opcional)
+          <textarea name="description" rows="5">{{ form.description or '' }}</textarea>
+          <small>El alumno la verá y también se envía a la IA como contexto.</small>
+        </label>
+        <label>Fecha límite (opcional)
+          <input name="due_date" type="datetime-local" value="{{ form.due_raw if form.due_raw is defined else to_input_value(form.due_date) }}">
+        </label>
+        <label>PDF del enunciado {% if task and task.statement_key %}(ya hay uno: <a href="/archivos/enunciado/{{ task.id }}" target="_blank" rel="noopener">{{ task.statement_filename }}</a>; sube otro para sustituirlo){% endif %}
+          <input name="statement" type="file" accept="application/pdf,.pdf" data-max-mb="{{ max_upload_mb }}">
+          <small>Solo PDF, máximo {{ max_upload_mb }} MB.</small>
+        </label>
+      </div>
+      <fieldset class="students-pick">
+        <legend>Asignar a alumnos</legend>
+        {% if students %}
+          <label class="check"><input type="checkbox" data-check-all="student_ids"> <em>Seleccionar todos</em></label>
+          {% for s in students %}
+            {% set is_locked = s.id in locked %}
+            <label class="check {{ '' if s.active else 'muted' }}">
+              <input type="checkbox" name="student_ids" value="{{ s.id }}" {{ 'checked' if s.id in form.student_ids }}>
+              {{ s.display_name }} <span class="muted small">({{ s.username }}{{ ', inactivo' if not s.active }})</span>
+              {% if is_locked %}<span class="muted small">· ya entregó</span>{% endif %}
+            </label>
+          {% endfor %}
+        {% else %}
+          <p class="muted">No hay alumnos. <a href="/admin/alumnos/nuevo">Crea alguno</a> primero.</p>
+        {% endif %}
+      </fieldset>
+    </div>
+    <button class="btn btn-primary" type="submit">Guardar tarea</button>
+  </form>
+</section>
+{% endblock %}

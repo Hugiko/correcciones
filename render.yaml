@@ -1,0 +1,41 @@
+# Blueprint de Render: en el panel, New + → Blueprint → elige este repositorio.
+# Las variables con «sync: false» te las pedirá Render al crear el servicio (no se guardan en el repo).
+services:
+  - type: web
+    name: correcciones
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free            # «starter» (de pago) no se duerme tras 15 min sin visitas y tiene más CPU
+    region: frankfurt     # UE: recomendable por RGPD
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USER
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Opcional: si lo dejas vacío se usa la URL pública que asigna Render (RENDER_EXTERNAL_URL)
+      - key: BASE_URL
+        sync: false
+      - key: PRIVACY_CONTROLLER
+        sync: false
+      - key: PRIVACY_CONTACT
+        sync: false
+      - key: TIMEZONE
+        value: Europe/Madrid

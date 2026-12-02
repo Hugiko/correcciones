@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import student_badge, due %}
+{% block title %}Mis tareas{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Hola, {{ user.display_name }}</h1></div>
+<section class="card">
+  <h2>Mis tareas</h2>
+  {% if subs %}
+  <table class="table">
+    <thead><tr><th>Tarea</th><th>Fecha límite</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for s in subs %}
+      <tr>
+        <td data-label="Tarea"><a href="/alumno/tareas/{{ s.id }}">{{ s.task.title }}</a>
+          {% if s.task.subject %}<span class="muted small"> · {{ s.task.subject }}</span>{% endif %}</td>
+        <td data-label="Fecha límite">{{ due(s.task) }}</td>
+        <td data-label="Estado">{{ student_badge(s) }}</td>
+        <td><a class="btn btn-small {{ 'btn-primary' if s.status in ('pendiente', 'enviada') else '' }}" href="/alumno/tareas/{{ s.id }}">
+          {% if s.status == 'pendiente' %}Entregar{% elif s.status == 'enviada' %}Ver corrección{% else %}Ver{% endif %}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No tienes tareas asignadas por ahora.</p>
+  {% endif %}
+</section>
+{% endblock %}

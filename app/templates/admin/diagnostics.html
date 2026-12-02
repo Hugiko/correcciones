@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Diagnóstico{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Diagnóstico del servidor</h1></div>
+{% if result %}
+  <div class="flash flash-{{ result[0] }}"><div class="pre-plain">{{ result[1] }}</div></div>
+{% endif %}
+<section class="card">
+  <table class="table">
+    <thead><tr><th>Componente</th><th>Estado</th><th>Detalle</th></tr></thead>
+    <tbody>
+    {% for name, ok, detail in checks %}
+      <tr>
+        <td data-label="Componente">{{ name }}</td>
+        <td data-label="Estado">{% if ok %}<span class="badge badge-enviada">OK</span>{% else %}<span class="badge badge-error">Revisar</span>{% endif %}</td>
+        <td data-label="Detalle" class="small">{{ detail }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+<div class="panel-actions">
+  <section class="card">
+    <h2>Probar LaTeX</h2>
+    <p class="small muted">Compila un documento de ejemplo con TikZ, pgfplots y tcolorbox.</p>
+    <form method="post" action="/admin/diagnostico/latex">{{ csrf() }}<button class="btn" type="submit">Compilar ejemplo</button></form>
+  </section>
+  <section class="card">
+    <h2>Probar Gemini</h2>
+    <p class="small muted">Hace una llamada mínima al modelo configurado (consume muy pocos tokens).</p>
+    <form method="post" action="/admin/diagnostico/gemini">{{ csrf() }}<button class="btn" type="submit">Probar Gemini</button></form>
+  </section>
+  <section class="card">
+    <h2>Probar correo</h2>
+    <form method="post" action="/admin/diagnostico/correo" class="form">
+      {{ csrf() }}
+      <input type="email" name="to" placeholder="tu@correo.com" required>
+      <button class="btn" type="submit">Enviar prueba</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

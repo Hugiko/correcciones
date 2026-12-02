@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, due, csrf %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ task.title }}</h1>
+    <p class="muted">{{ task.subject or 'Sin asignatura' }} · Fecha límite: {{ due(task) }}</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/admin/tareas">← Tareas</a>
+    <a class="btn btn-primary" href="/admin/tareas/{{ task.id }}/editar">Editar / asignar</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Enunciado</h2>
+    {% if task.statement_key %}
+      <p><a class="btn" href="/archivos/enunciado/{{ task.id }}" target="_blank" rel="noopener">Ver PDF</a>
+         <a class="btn" href="/archivos/enunciado/{{ task.id }}?descargar=1">Descargar</a>
+         <span class="muted small">{{ task.statement_filename }}</span></p>
+    {% else %}<p class="muted">Sin PDF de enunciado (la IA solo tendrá la descripción).</p>{% endif %}
+    {% if task.description %}<div class="pre">{{ task.description }}</div>{% endif %}
+  </section>
+  <section class="card card-danger">
+    <h2>Eliminar tarea</h2>
+    <p class="small">Se borrarán la tarea, todas sus entregas y sus correcciones.</p>
+    <form method="post" action="/admin/tareas/{{ task.id }}/borrar" data-confirm="¿Eliminar la tarea «{{ task.title }}» y todas sus entregas?">
+      {{ csrf() }}
+      <button class="btn btn-danger" type="submit">Eliminar tarea</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Alumnos asignados ({{ subs | length }})</h2>
+  {% if subs %}
+  <table class="table">
+    <thead><tr><th>Alumno</th><th>Estado</th><th>Entregada</th><th></th></tr></thead>
+    <tbody>
+    {% for s in subs %}
+      <tr>
+        <td data-label="Alumno">{{ s.student.display_name }}</td>
+        <td data-label="Estado">{{ badge(s) }}{% if s.is_late %} <span class="badge badge-error">fuera de plazo</span>{% endif %}</td>
+        <td data-label="Entregada">{{ s.solution_uploaded_at | dt }}</td>
+        <td class="row-actions">
+          <a class="btn btn-small" href="/admin/entregas/{{ s.id }}">Abrir</a>
+          {% if s.status != 'pendiente' %}
+          <form method="post" action="/admin/tareas/{{ task.id }}/quitar/{{ s.id }}" class="inline"
+                data-confirm="¿Quitar la tarea a {{ s.student.display_name }}? Se borrará su entrega y su corrección.">
+            {{ csrf() }}<button class="btn btn-small btn-danger" type="submit">Quitar</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">No está asignada a nadie. <a href="/admin/tareas/{{ task.id }}/editar">Asígnala</a>.</p>{% endif %}
+</section>
+{% endblock %}

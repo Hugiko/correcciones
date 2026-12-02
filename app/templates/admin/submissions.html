@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Entregas{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Entregas</h1></div>
+<section class="card">
+  <form method="get" class="filters">
+    <label>Estado
+      <select name="estado">
+        <option value="">Todos</option>
+        <option value="corrigiendo" {{ 'selected' if estado == 'corrigiendo' }}>En corrección (cola + corrigiendo)</option>
+        {% for value, label in labels.items() %}
+          <option value="{{ value }}" {{ 'selected' if estado == value }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Tarea
+      <select name="tarea">
+        <option value="">Todas</option>
+        {% for t in tasks %}<option value="{{ t.id }}" {{ 'selected' if tarea == t.id }}>{{ t.title }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Alumno
+      <select name="alumno">
+        <option value="">Todos</option>
+        {% for s in students %}<option value="{{ s.id }}" {{ 'selected' if alumno == s.id }}>{{ s.display_name }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn" type="submit">Filtrar</button>
+    {% if estado or tarea or alumno %}<a class="btn" href="/admin/entregas">Quitar filtros</a>{% endif %}
+  </form>
+</section>
+<section class="card">
+{% if subs %}
+  <table class="table">
+    <thead><tr><th>Tarea</th><th>Alumno</th><th>Estado</th><th>Entregada</th><th>Actualizada</th><th></th></tr></thead>
+    <tbody>
+    {% for s in subs %}
+      <tr>
+        <td data-label="Tarea">{{ s.task.title }}</td>
+        <td data-label="Alumno">{{ s.student.display_name }}</td>
+        <td data-label="Estado">{{ badge(s) }}{% if s.is_late %} <span class="badge badge-error">fuera de plazo</span>{% endif %}</td>
+        <td data-label="Entregada">{{ s.solution_uploaded_at | dt }}</td>
+        <td data-label="Actualizada">{{ s.updated_at | dt }}</td>
+        <td><a class="btn btn-small {{ 'btn-primary' if s.status == 'revision' else '' }}" href="/admin/entregas/{{ s.id }}">{{ 'Revisar' if s.status == 'revision' else 'Abrir' }}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% else %}<p class="muted">No hay entregas con estos filtros.</p>{% endif %}
+</section>
+{% endblock %}

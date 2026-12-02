@@ -1,0 +1,19 @@
+# Entorno y secretos
+.venv/
+.env
+.env.local
+
+# Datos locales de desarrollo (SQLite y archivos)
+data/
+salida/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+
+# Configuración con secretos de la nube
+configuracion-nube.env
+.env.*
+!.env.example

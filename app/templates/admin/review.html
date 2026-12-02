@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, due, csrf %}
+{% block title %}Revisión · {{ task.title }}{% endblock %}
+{% block content %}
+<div class="page-head" {% if busy %}data-poll="/admin/entregas/{{ sub.id }}/estado" data-status="{{ sub.status }}"{% endif %}>
+  <div>
+    <h1>{{ task.title }}</h1>
+    <p class="muted">{{ student.display_name }} ({{ student.email or 'sin correo' }}) · {{ badge(sub) }}
+      {% if sub.is_late %}<span class="badge badge-error">fuera de plazo</span>{% endif %}</p>
+    <p class="muted small">Entregada: {{ sub.solution_uploaded_at | dt }}{% if sub.upload_count > 1 %} (versión {{ sub.upload_count }}){% endif %}
+      · Fecha límite: {{ due(task) }}
+      {% if sub.correction_ready_at %} · Corrección: {{ sub.correction_ready_at | dt }} ({{ {'ia': 'IA', 'manual': 'PDF manual', 'tex': '.tex compilado'}.get(sub.correction_source, '—') }}){% endif %}
+      {% if sub.sent_at %} · Enviada: {{ sub.sent_at | dt }}{% endif %}</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/admin/tareas/{{ task.id }}">← Tarea</a>
+    <a class="btn" href="/admin/entregas">Todas las entregas</a>
+  </div>
+</div>
+
+{% if busy %}
+  <div class="flash flash-info">⏳ {{ 'En cola' if sub.status == 'entregada' else 'Gemini está corrigiendo' }}… Esta página se actualizará sola cuando termine (suele tardar 1–3 minutos).</div>
+{% endif %}
+{% if sub.status == 'error' %}
+  <div class="flash flash-error">
+    <strong>La corrección automática ha fallado.</strong>
+    <div class="pre small mt8">{{ sub.error_message }}</div>
+    {% if sub.failed_tex_key %}<a class="btn btn-small" href="/archivos/tex/{{ sub.id }}?fallido=1">Descargar el .tex que no compiló</a>{% endif %}
+    Puedes regenerarla, subir un PDF propio o corregir el .tex y subirlo.
+  </div>
+{% endif %}
+
+<div class="review">
+  <section class="card viewer" data-tabs>
+    <div class="viewer-head">
+      <div class="tabs" role="tablist">
+        {% if sub.solution_key %}<button class="tab" type="button" data-src="/archivos/solucion/{{ sub.id }}">Entrega del alumno</button>{% endif %}
+        {% if task.statement_key %}<button class="tab" type="button" data-src="/archivos/enunciado/{{ task.id }}">Enunciado</button>{% endif %}
+      </div>
+      <a class="small" data-open href="#" target="_blank" rel="noopener">Abrir en pestaña ↗</a>
+    </div>
+    {% if sub.solution_key or task.statement_key %}
+      <iframe class="pdf-frame" title="Entrega y enunciado"></iframe>
+    {% else %}<div class="pdf-empty">El alumno todavía no ha entregado.</div>{% endif %}
+  </section>
+
+  <section class="card viewer">
+    <div class="viewer-head">
+      <h2 class="m0">Corrección generada</h2>
+      {% if sub.correction_pdf_key %}<a class="small" href="/archivos/correccion/{{ sub.id }}" target="_blank" rel="noopener">Abrir en pestaña ↗</a>{% endif %}
+    </div>
+    {% if sub.correction_pdf_key %}
+      <iframe class="pdf-frame" src="/archivos/correccion/{{ sub.id }}" title="Corrección"></iframe>
+    {% else %}
+      <div class="pdf-empty">{{ 'Generando la corrección…' if busy else 'Todavía no hay corrección.' }}</div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="panel-actions">
+  <section class="card">
+    <h2>Enviar al alumno</h2>
+    {% if sub.status == 'enviada' %}<p class="small muted">Ya enviada el {{ sub.sent_at | dt }}. Puedes reenviarla si la cambias.</p>{% endif %}
+    {% if sub.status == 'error' and sub.correction_pdf_key %}<p class="small muted">La última regeneración falló; se enviaría la corrección anterior que ves arriba.</p>{% endif %}
+    <form method="post" action="/admin/entregas/{{ sub.id }}/enviar"
+          data-confirm="¿Enviar la corrección a {{ student.display_name }}{{ ' y avisarle por correo' if student.email }}?">
+      {{ csrf() }}
+      <button class="btn btn-primary" type="submit" {{ '' if can_send else 'disabled' }}>
+        {{ 'Reenviar corrección' if sub.status == 'enviada' else 'Enviar corrección al alumno' }}</button>
+    </form>
+    <p class="small muted">El alumno recibe un aviso por correo (sin adjunto) y la descarga desde su panel.</p>
+  </section>
+
+  <section class="card">
+    <h2>Regenerar con indicaciones</h2>
+    <form method="post" action="/admin/entregas/{{ sub.id }}/regenerar" class="form">
+      {{ csrf() }}
+      <textarea name="instructions" rows="4" maxlength="5000" placeholder="p. ej.: El apartado 2 está bien aunque use otro método; súbele la nota. Añade una gráfica de la función."></textarea>
+      <button class="btn" type="submit" {{ 'disabled' if busy or not sub.solution_key }}>Regenerar</button>
+    </form>
+    <p class="small muted">Tus indicaciones se añaden al prompt de Gemini junto con la corrección anterior.</p>
+  </section>
+
+  <section class="card">
+    <h2>Sustituir por un PDF propio</h2>
+    <form method="post" action="/admin/entregas/{{ sub.id }}/subir-correccion" enctype="multipart/form-data" class="form">
+      {{ csrf() }}
+      <input type="file" name="pdf" accept="application/pdf,.pdf" data-max-mb="{{ max_upload_mb }}" required>
+      <button class="btn" type="submit">Subir PDF</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Editar el LaTeX</h2>
+    {% if sub.correction_tex_key %}
+      <p><a class="btn" href="/archivos/tex/{{ sub.id }}">Descargar .tex</a></p>
+    {% else %}<p class="small muted">Aún no hay .tex generado.</p>{% endif %}
+    <form method="post" action="/admin/entregas/{{ sub.id }}/subir-tex" enctype="multipart/form-data" class="form">
+      {{ csrf() }}
+      <label>Subir .tex editado y compilarlo aquí
+        <input type="file" name="tex" accept=".tex,text/x-tex,text/plain" required>
+      </label>
+      <button class="btn" type="submit" {{ 'disabled' if busy }}>Compilar</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <details>
+    <summary>Historial de procesos ({{ jobs | length }})</summary>
+    {% if jobs %}
+    <table class="table">
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Estado</th><th>Intentos</th><th>Detalle</th></tr></thead>
+      <tbody>
+      {% for j in jobs %}
+        <tr>
+          <td data-label="Fecha">{{ j.created_at | dt }}</td>
+          <td data-label="Tipo">{{ j.kind_label }}{% if j.instructions %} <span class="muted small">(con indicaciones)</span>{% endif %}</td>
+          <td data-label="Estado">{{ j.status_label }}</td>
+          <td data-label="Intentos">{{ j.attempts or '—' }}</td>
+          <td data-label="Detalle">
+            {% if j.instructions %}<div class="small"><strong>Indicaciones:</strong> {{ j.instructions }}</div>{% endif %}
+            {% if j.log or j.error %}<details><summary class="small">Ver registro</summary><div class="log">{{ j.log or '' }}{% if j.error %}
+
+{{ j.error }}{% endif %}</div></details>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted">Sin procesos todavía.</p>{% endif %}
+  </details>
+</section>
+{% endblock %}

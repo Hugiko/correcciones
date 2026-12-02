@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Entrar{% endblock %}
+{% block content %}
+<section class="login">
+  <div class="card">
+    <h1>Entrar</h1>
+    {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="/login" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label>Usuario
+        <input name="username" value="{{ username or '' }}" autocomplete="username" autocapitalize="none" required autofocus>
+      </label>
+      <label>Contraseña
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn btn-primary" type="submit">Entrar</button>
+    </form>
+  </div>
+  <aside class="card privacy-note">
+    <h2>Protección de datos</h2>
+    <p>
+      Esta plataforma la gestiona {{ privacy_controller }} para organizar tareas y corregirlas.
+      Se tratan tu nombre, tu correo y los trabajos que subes, solo con esa finalidad.
+      Las entregas se analizan con un servicio de inteligencia artificial (Google Gemini) <strong>sin enviar tu nombre</strong>,
+      y el profesor revisa siempre la corrección antes de enviártela.
+    </p>
+    <p>
+      Si tienes <strong>menos de 14 años</strong>, tu madre, padre o tutor legal debe haber dado su consentimiento.
+      Puedes pedir el acceso, la rectificación o la eliminación de tus datos al profesor.
+      <a href="/privacidad">Leer el aviso completo</a>.
+    </p>
+  </aside>
+</section>
+{% endblock %}

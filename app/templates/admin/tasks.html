@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import due %}
+{% block title %}Tareas{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Tareas</h1>
+  <a class="btn btn-primary" href="/admin/tareas/nueva">+ Nueva tarea</a>
+</div>
+<section class="card">
+{% if tasks %}
+  <table class="table">
+    <thead><tr><th>Título</th><th>Asignatura</th><th>Fecha límite</th><th>Entregas</th><th>Por revisar</th><th></th></tr></thead>
+    <tbody>
+    {% for t in tasks %}
+      {% set st = stats.get(t.id, {}) %}
+      {% set total = st.values() | sum %}
+      <tr>
+        <td data-label="Título"><a href="/admin/tareas/{{ t.id }}">{{ t.title }}</a>{% if not t.statement_key %} <span class="muted small">(sin PDF)</span>{% endif %}</td>
+        <td data-label="Asignatura">{{ t.subject or '—' }}</td>
+        <td data-label="Fecha límite">{{ due(t) }}</td>
+        <td data-label="Entregas">{{ total - st.get('pendiente', 0) }} / {{ total }}</td>
+        <td data-label="Por revisar">{{ st.get('revision', 0) }}{% if st.get('error') %} <span class="badge badge-error">{{ st.get('error') }} error</span>{% endif %}</td>
+        <td><a class="btn btn-small" href="/admin/tareas/{{ t.id }}">Ver</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="muted">Todavía no hay tareas. <a href="/admin/tareas/nueva">Crea la primera</a>.</p>
+{% endif %}
+</section>
+{% endblock %}

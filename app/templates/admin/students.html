@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Alumnos{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Alumnos</h1>
+  <a class="btn btn-primary" href="/admin/alumnos/nuevo">+ Nuevo alumno</a>
+</div>
+<section class="card">
+{% if students %}
+  <table class="table">
+    <thead><tr><th>Nombre</th><th>Usuario</th><th>Correo</th><th>Tareas</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for s in students %}
+      {% set st = stats.get(s.id, {'total': 0, 'pending': 0}) %}
+      <tr class="{{ '' if s.active else 'row-muted' }}">
+        <td data-label="Nombre">{{ s.full_name }}</td>
+        <td data-label="Usuario"><code>{{ s.username }}</code></td>
+        <td data-label="Correo">{{ s.email or '—' }}</td>
+        <td data-label="Tareas">{{ st.total }}{% if st.pending %} <span class="muted small">({{ st.pending }} sin entregar)</span>{% endif %}</td>
+        <td data-label="Estado">{% if s.active %}<span class="badge badge-enviada">Activo</span>{% else %}<span class="badge badge-pendiente">Inactivo</span>{% endif %}</td>
+        <td><a class="btn btn-small" href="/admin/alumnos/{{ s.id }}">Editar</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="muted">Todavía no hay alumnos. <a href="/admin/alumnos/nuevo">Crea el primero</a>.</p>
+{% endif %}
+</section>
+{% endblock %}
