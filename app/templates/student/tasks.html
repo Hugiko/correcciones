@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import student_badge, due %}
+{% from "_macros.html" import student_badge, due with context %}
 {% block title %}Mis tareas{% endblock %}
 {% block content %}
 <div class="page-head"><h1>Hola, {{ user.display_name }}</h1></div>

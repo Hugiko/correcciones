@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, due, csrf %}
+{% from "_macros.html" import badge, due, csrf with context %}
 {% block title %}{{ task.title }}{% endblock %}
 {% block content %}
 <div class="page-head">

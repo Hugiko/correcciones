@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, csrf %}
+{% from "_macros.html" import badge, csrf with context %}
 {% block title %}{{ 'Editar alumno' if student else 'Nuevo alumno' }}{% endblock %}
 {% block content %}
 <div class="page-head">

@@ -38,7 +38,7 @@ from app.db import engine  # noqa: E402
 from app.main import app, ensure_admin  # noqa: E402
 from app.security import login_limiter  # noqa: E402
 
-CSRF_RE = re.compile(r'name="csrf_token" value="([^"]+)"')
+CSRF_RE = re.compile(r'name="csrf_token" value="([^"]*)"')
 ADMIN = ("profe", "profe-secreto-123")
 
 
@@ -56,9 +56,12 @@ class Browser(TestClient):
 
     def csrf(self, path: str = "/login") -> str:
         r = self.get(path)
-        m = CSRF_RE.search(r.text)
-        assert m, f"No hay token CSRF en {path} ({r.status_code})"
-        return m.group(1)
+        tokens = CSRF_RE.findall(r.text)
+        assert tokens, f"No hay token CSRF en {path} ({r.status_code})"
+        # TODOS los formularios de la página deben llevar el mismo token, no vacío
+        # (así se detecta una macro de plantilla que no recibe el contexto).
+        assert all(tokens) and len(set(tokens)) == 1, f"Token CSRF vacío o distinto en {path}: {tokens}"
+        return tokens[0]
 
     def post_form(self, url: str, data: dict | None = None, files=None, csrf_from: str | None = None, **kw):
         data = dict(data or {})
