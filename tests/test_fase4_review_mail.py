@@ -221,3 +221,29 @@ def test_gmail_api_send(monkeypatch):
     with pytest.raises(mailer.MailError, match="autorizar_gmail"):
         mailer.send_email("x@example.com", "s", "<p>h</p>", "t", client=bad)
     mailer._gmail_token.update(value=None, expires=0)
+
+
+def test_google_apps_script_send(monkeypatch):
+    seen = {}
+
+    def handler(request: httpx.Request):
+        if request.url.host == "script.google.com":  # Apps Script redirige siempre a googleusercontent
+            seen["body"] = json.loads(request.content)
+            return httpx.Response(302, headers={"location": "https://script.googleusercontent.com/macros/echo?x=1"})
+        return httpx.Response(200, json={"ok": True, "restantes": 99})
+
+    s = settings.__class__(**{**settings.__dict__, "google_script_url": "https://script.google.com/macros/s/ABC/exec",
+                              "google_script_secret": "sec-1"})
+    monkeypatch.setattr(mailer, "settings", s)
+    assert mailer.mail_provider() == "google_script"
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    assert mailer.send_correction_ready("Ana", "ana@example.com", "Óptica", client=client) is True
+    b = seen["body"]
+    assert b["secreto"] == "sec-1" and b["to"] == "ana@example.com" and "Óptica" in b["subject"] and "Hola Ana" in b["html"]
+
+    bad = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"ok": False, "error": "secreto incorrecto"})))
+    with pytest.raises(mailer.MailError, match="secreto incorrecto"):
+        mailer.send_email("x@example.com", "s", "<p>h</p>", "t", client=bad)
+    html_page = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, text="<html>login</html>")))
+    with pytest.raises(mailer.MailError, match="Cualquier usuario"):
+        mailer.send_email("x@example.com", "s", "<p>h</p>", "t", client=html_page)

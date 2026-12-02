@@ -79,6 +79,8 @@ class Settings:
     # Correo
     resend_api_key: str
     mail_from: str
+    google_script_url: str
+    google_script_secret: str
     gmail_client_id: str
     gmail_client_secret: str
     gmail_refresh_token: str
@@ -154,6 +156,9 @@ def load_settings() -> Settings:
         latex_max_retries=_int("LATEX_MAX_RETRIES", 3),
         resend_api_key=_env("RESEND_API_KEY"),
         mail_from=_env("MAIL_FROM", "Correcciones <onboarding@resend.dev>"),
+        # Envío con tu Gmail a través de tu propio Google Apps Script (lo más sencillo)
+        google_script_url=_env("GOOGLE_SCRIPT_URL"),
+        google_script_secret=_env("GOOGLE_SCRIPT_SECRET"),
         # Envío con tu Gmail por la API de Gmail (HTTPS: funciona aunque Render bloquee el SMTP)
         gmail_client_id=_env("GMAIL_CLIENT_ID"),
         gmail_client_secret=_env("GMAIL_CLIENT_SECRET"),

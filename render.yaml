@@ -18,6 +18,11 @@ services:
         value: gemini-3.8-flash
       - key: GEMINI_FALLBACK_MODELS
         value: gemini-3.6-flash,gemini-3.5-flash-lite
+      # Correo desde tu Gmail vía Google Apps Script (recomendado)
+      - key: GOOGLE_SCRIPT_URL
+        sync: false
+      - key: GOOGLE_SCRIPT_SECRET
+        sync: false
       - key: GMAIL_CLIENT_ID
         sync: false
       - key: GMAIL_CLIENT_SECRET

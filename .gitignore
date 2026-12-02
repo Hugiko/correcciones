@@ -17,3 +17,4 @@ __pycache__/
 configuracion-nube.env
 .env.*
 !.env.example
+PEGAR_EN_GOOGLE_SCRIPT.gs

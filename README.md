@@ -126,7 +126,21 @@ Si prefieres guardarlos en **Supabase Storage** (opcional):
 
 ## 5. Correo
 
-### Opción recomendada: tu Gmail (API de Gmail)
+### Opción recomendada: tu Gmail con Google Apps Script (2 minutos)
+1. Abre <https://script.google.com> con tu Gmail y pulsa **Nuevo proyecto**.
+2. Borra lo que haya y pega el contenido de [docs/apps_script_correo.gs](docs/apps_script_correo.gs). Cambia `__SECRETO__` por un texto largo inventado, que será tu `GOOGLE_SCRIPT_SECRET`. Guarda.
+3. Arriba, elige la función `probar` y pulsa **▶ Ejecutar**:
+   - **Revisar permisos** → tu cuenta → *Configuración avanzada* → *Ir a… (no seguro)* → **Permitir**;
+   - te llegará un correo de prueba.
+4. Pulsa **Implementar → Nueva implementación**:
+   - en el engranaje, elige **Aplicación web**;
+   - *Ejecutar como*: **Yo**; *Quién tiene acceso*: **Cualquier usuario**;
+   - pulsa **Implementar** y copia la **URL de la aplicación web**.
+5. En Render (*Environment*), añade `GOOGLE_SCRIPT_URL` (esa URL) y `GOOGLE_SCRIPT_SECRET`.
+
+Límite de Google: unos 100 destinatarios al día con una cuenta Gmail normal.
+
+### Alternativa: API de Gmail con OAuth
 Render **bloquea el SMTP en el plan gratuito**, así que se usa la API de Gmail, que va por HTTPS. Los avisos salen desde tu Gmail (límite: unos 500 al día).
 
 1. En <https://console.cloud.google.com/>, elige o crea un proyecto.

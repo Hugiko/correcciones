@@ -34,7 +34,9 @@ _gmail_lock = threading.Lock()
 
 
 def mail_provider() -> str:
-    """gmail (API de Gmail con tu cuenta) > resend > simulado."""
+    """google_script (Apps Script con tu Gmail) > gmail (API OAuth) > resend > simulado."""
+    if settings.google_script_url and settings.google_script_secret:
+        return "google_script"
     if settings.gmail_refresh_token and settings.gmail_client_id and settings.gmail_client_secret:
         return "gmail"
     if settings.resend_api_key:
@@ -76,10 +78,39 @@ def _send_gmail(to: str, subject: str, html: str, text: str, client: httpx.Clien
     log.info("Correo enviado con Gmail a %s (id %s)", to, r.json().get("id"))
 
 
+def _send_google_script(to: str, subject: str, html: str, text: str, client: httpx.Client) -> None:
+    """Envía a través de tu propio Apps Script (script.google.com), que usa MailApp con tu Gmail."""
+    body = {"secreto": settings.google_script_secret, "to": to, "subject": subject, "html": html, "text": text,
+            "nombre": settings.app_name}
+    # Apps Script responde con una redirección a script.googleusercontent.com: hay que seguirla.
+    r = client.post(settings.google_script_url, json=body, follow_redirects=True)
+    try:
+        data = r.json()
+    except ValueError:
+        raise MailError(
+            f"Apps Script no respondió como se esperaba ({r.status_code}). ¿Implementaste como «Aplicación web» "
+            "con acceso «Cualquier usuario»?"
+        )
+    if not data.get("ok"):
+        raise MailError(f"Apps Script no envió el correo: {data.get('error', 'error desconocido')}")
+    log.info("Correo enviado con Apps Script a %s (quedan %s hoy)", to, data.get("restantes"))
+
+
 def send_email(to: str, subject: str, html: str, text: str, client: httpx.Client | None = None) -> bool:
     """Devuelve True si se envió de verdad y False si se simuló (sin proveedor configurado)."""
     payload = {"from": settings.mail_from, "to": [to], "subject": subject, "html": html, "text": text}
     provider = mail_provider()
+    if provider == "google_script":
+        own = client is None
+        client = client or httpx.Client(timeout=30)
+        try:
+            _send_google_script(to, subject, html, text, client)
+        except httpx.HTTPError as exc:
+            raise MailError(f"No se pudo contactar con Google Apps Script: {exc}") from exc
+        finally:
+            if own:
+                client.close()
+        return True
     if provider == "simulado":
         log.warning("Sin proveedor de correo configurado: correo a %s simulado («%s»)", to, subject)
         OUTBOX.append(payload)

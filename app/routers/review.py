@@ -211,7 +211,7 @@ def diagnostics(request: Request, db: Session = Depends(get_db)):
         checks.append(("Almacenamiento", False, str(exc)[:300]))
     checks.append(("Gemini", bool(settings.gemini_api_key), f"modelo {settings.gemini_model}" + ("" if settings.gemini_api_key else " · falta GEMINI_API_KEY")))
     provider = mail_provider()
-    detail = {"gmail": f"API de Gmail · remitente {settings.gmail_sender}", "resend": f"Resend · remitente {settings.mail_from}"}.get(
+    detail = {"google_script": "tu Gmail (Google Apps Script)", "gmail": f"API de Gmail · remitente {settings.gmail_sender}", "resend": f"Resend · remitente {settings.mail_from}"}.get(
         provider, "sin configurar: los correos se simulan")
     checks.append(("Correo", provider != "simulado", detail))
     checks.append(("LaTeX (latexmk)", latex_available(), settings.latexmk_path))
