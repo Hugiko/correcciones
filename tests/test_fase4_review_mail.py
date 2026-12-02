@@ -187,3 +187,37 @@ def test_diagnostics_page(admin):
     assert "SIMULADO" in r.text
     r = admin.post_form("/admin/diagnostico/latex", csrf_from="/admin/diagnostico", follow_redirects=True)
     assert ("compilado correctamente" in r.text) or ("No se encuentra" in r.text)
+
+
+def test_gmail_api_send(monkeypatch):
+    import base64
+    from email import message_from_bytes, policy
+
+    calls = []
+
+    def handler(request: httpx.Request):
+        calls.append(request)
+        if str(request.url) == mailer.GMAIL_TOKEN_URL:
+            assert b"grant_type=refresh_token" in request.content and b"refresh_token=rt-123" in request.content
+            return httpx.Response(200, json={"access_token": "at-xyz", "expires_in": 3600})
+        assert str(request.url) == mailer.GMAIL_SEND_URL and request.headers["authorization"] == "Bearer at-xyz"
+        return httpx.Response(200, json={"id": "m1"})
+
+    gmail_settings = settings.__class__(**{**settings.__dict__, "gmail_client_id": "cid", "gmail_client_secret": "cs",
+                                          "gmail_refresh_token": "rt-123", "gmail_sender": "profe@gmail.com"})
+    monkeypatch.setattr(mailer, "settings", gmail_settings)
+    mailer._gmail_token.update(value=None, expires=0)
+    assert mailer.mail_provider() == "gmail"
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    assert mailer.send_correction_ready("Ana", "ana@example.com", "Óptica", client=client) is True
+    raw = json.loads(calls[-1].content)["raw"]
+    msg = message_from_bytes(base64.urlsafe_b64decode(raw), policy=policy.default)
+    assert msg["To"] == "ana@example.com" and "profe@gmail.com" in msg["From"] and "Óptica" in msg["Subject"]
+    assert "Hola Ana" in msg.get_body(("html",)).get_content()
+
+    # Autorización revocada -> error claro
+    mailer._gmail_token.update(value=None, expires=0)
+    bad = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(400, json={"error": "invalid_grant"})))
+    with pytest.raises(mailer.MailError, match="autorizar_gmail"):
+        mailer.send_email("x@example.com", "s", "<p>h</p>", "t", client=bad)
+    mailer._gmail_token.update(value=None, expires=0)

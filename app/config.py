@@ -79,6 +79,10 @@ class Settings:
     # Correo
     resend_api_key: str
     mail_from: str
+    gmail_client_id: str
+    gmail_client_secret: str
+    gmail_refresh_token: str
+    gmail_sender: str
     # Varios
     max_upload_mb: int
     session_max_age: int
@@ -150,6 +154,11 @@ def load_settings() -> Settings:
         latex_max_retries=_int("LATEX_MAX_RETRIES", 3),
         resend_api_key=_env("RESEND_API_KEY"),
         mail_from=_env("MAIL_FROM", "Correcciones <onboarding@resend.dev>"),
+        # Envío con tu Gmail por la API de Gmail (HTTPS: funciona aunque Render bloquee el SMTP)
+        gmail_client_id=_env("GMAIL_CLIENT_ID"),
+        gmail_client_secret=_env("GMAIL_CLIENT_SECRET"),
+        gmail_refresh_token=_env("GMAIL_REFRESH_TOKEN"),
+        gmail_sender=_env("GMAIL_SENDER"),
         max_upload_mb=_int("MAX_UPLOAD_MB", 20),
         session_max_age=_int("SESSION_MAX_AGE", 8 * 3600),
         timezone=_env("TIMEZONE", "Europe/Madrid"),

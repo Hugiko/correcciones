@@ -13,7 +13,7 @@ from ..db import get_db
 from ..files import PDF, TEX, UploadError, new_key, read_pdf_upload, read_tex_upload
 from ..jobs import enqueue_correction, invalidate_jobs
 from ..latex import check_tex, compile_tex, inject_macros, latex_available
-from ..mailer import MailError, send_correction_ready, send_email
+from ..mailer import MailError, mail_provider, send_correction_ready, send_email
 from ..models import STATUS_LABELS, JobStatus, Status, Submission, Task, User, utcnow
 from ..samples import SAMPLE_TEX
 from ..security import csrf_protect, flash, require_admin
@@ -118,7 +118,7 @@ def send_correction(request: Request, submission_id: int, db: Session = Depends(
             log.warning("Fallo enviando correo de la entrega %s: %s", sub.id, exc)
             flash(request, f"No se ha enviado: {exc}. La corrección sigue pendiente de envío.", "error")
             return redirect(back)
-        note = f" Aviso enviado a {student.email}." if really_sent else " (Correo SIMULADO: falta RESEND_API_KEY.)"
+        note = f" Aviso enviado a {student.email}." if really_sent else " (Correo SIMULADO: no hay proveedor de correo configurado.)"
     else:
         note = " El alumno no tiene correo: no se le ha avisado, pero ya puede verla en su panel."
     resend = sub.status == Status.ENVIADA
@@ -210,7 +210,10 @@ def diagnostics(request: Request, db: Session = Depends(get_db)):
     except Exception as exc:
         checks.append(("Almacenamiento", False, str(exc)[:300]))
     checks.append(("Gemini", bool(settings.gemini_api_key), f"modelo {settings.gemini_model}" + ("" if settings.gemini_api_key else " · falta GEMINI_API_KEY")))
-    checks.append(("Correo (Resend)", bool(settings.resend_api_key), f"remitente {settings.mail_from}" + ("" if settings.resend_api_key else " · falta RESEND_API_KEY (correos simulados)")))
+    provider = mail_provider()
+    detail = {"gmail": f"API de Gmail · remitente {settings.gmail_sender}", "resend": f"Resend · remitente {settings.mail_from}"}.get(
+        provider, "sin configurar: los correos se simulan")
+    checks.append(("Correo", provider != "simulado", detail))
     checks.append(("LaTeX (latexmk)", latex_available(), settings.latexmk_path))
     checks.append(("BASE_URL", settings.base_url.startswith("https://"), settings.base_url))
     return render(request, "admin/diagnostics.html", {"checks": checks, "result": request.session.pop("diag", None)})
@@ -246,9 +249,9 @@ def diagnostics_gemini(request: Request):
 @router.post("/diagnostico/correo", dependencies=[Depends(csrf_protect)])
 def diagnostics_mail(request: Request, to: str = Form("")):
     try:
-        sent = send_email(to.strip(), f"Prueba de {settings.app_name}", "<p>Correo de prueba: la configuración de Resend funciona.</p>",
-                          "Correo de prueba: la configuración de Resend funciona.")
-        request.session["diag"] = ["ok" if sent else "warn", f"Correo de prueba {'enviado' if sent else 'SIMULADO (falta RESEND_API_KEY)'} a {to}."]
+        sent = send_email(to.strip(), f"Prueba de {settings.app_name}", "<p>Correo de prueba: el envío de correos funciona.</p>",
+                          "Correo de prueba: el envío de correos funciona.")
+        request.session["diag"] = ["ok" if sent else "warn", f"Correo de prueba {'enviado' if sent else 'SIMULADO (sin proveedor de correo)'} a {to}."]
     except MailError as exc:
         request.session["diag"] = ["error", str(exc)]
     return redirect("/admin/diagnostico")

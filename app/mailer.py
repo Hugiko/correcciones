@@ -1,7 +1,12 @@
 """Envío de correos con la API de Resend."""
 from __future__ import annotations
 
+import base64
 import logging
+import threading
+import time
+from email.message import EmailMessage
+from email.utils import formataddr
 
 import httpx
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -22,13 +27,74 @@ class MailError(RuntimeError):
     pass
 
 
+GMAIL_TOKEN_URL = "https://oauth2.googleapis.com/token"
+GMAIL_SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
+_gmail_token: dict = {"value": None, "expires": 0.0}
+_gmail_lock = threading.Lock()
+
+
+def mail_provider() -> str:
+    """gmail (API de Gmail con tu cuenta) > resend > simulado."""
+    if settings.gmail_refresh_token and settings.gmail_client_id and settings.gmail_client_secret:
+        return "gmail"
+    if settings.resend_api_key:
+        return "resend"
+    return "simulado"
+
+
+def _gmail_access_token(client: httpx.Client) -> str:
+    with _gmail_lock:
+        if _gmail_token["value"] and time.time() < _gmail_token["expires"] - 60:
+            return _gmail_token["value"]
+        r = client.post(GMAIL_TOKEN_URL, data={
+            "client_id": settings.gmail_client_id,
+            "client_secret": settings.gmail_client_secret,
+            "refresh_token": settings.gmail_refresh_token,
+            "grant_type": "refresh_token",
+        })
+        if r.status_code >= 300:
+            if "invalid_grant" in r.text:
+                raise MailError("La autorización de Gmail ha caducado o se ha revocado: vuelve a ejecutar autorizar_gmail.bat.")
+            raise MailError(f"Google rechazó la autorización de Gmail ({r.status_code}): {r.text[:300]}")
+        data = r.json()
+        _gmail_token.update(value=data["access_token"], expires=time.time() + int(data.get("expires_in", 3600)))
+        return data["access_token"]
+
+
+def _send_gmail(to: str, subject: str, html: str, text: str, client: httpx.Client) -> None:
+    msg = EmailMessage()
+    msg["From"] = formataddr((settings.app_name, settings.gmail_sender))
+    msg["To"] = to
+    msg["Subject"] = subject
+    msg.set_content(text)
+    msg.add_alternative(html, subtype="html")
+    raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
+    token = _gmail_access_token(client)
+    r = client.post(GMAIL_SEND_URL, json={"raw": raw}, headers={"Authorization": f"Bearer {token}"})
+    if r.status_code >= 300:
+        raise MailError(f"Gmail rechazó el correo ({r.status_code}): {r.text[:300]}")
+    log.info("Correo enviado con Gmail a %s (id %s)", to, r.json().get("id"))
+
+
 def send_email(to: str, subject: str, html: str, text: str, client: httpx.Client | None = None) -> bool:
-    """Devuelve True si se envió de verdad y False si se simuló (sin RESEND_API_KEY)."""
+    """Devuelve True si se envió de verdad y False si se simuló (sin proveedor configurado)."""
     payload = {"from": settings.mail_from, "to": [to], "subject": subject, "html": html, "text": text}
-    if not settings.resend_api_key:
-        log.warning("RESEND_API_KEY no configurada: correo a %s simulado («%s»)", to, subject)
+    provider = mail_provider()
+    if provider == "simulado":
+        log.warning("Sin proveedor de correo configurado: correo a %s simulado («%s»)", to, subject)
         OUTBOX.append(payload)
         return False
+    if provider == "gmail":
+        own = client is None
+        client = client or httpx.Client(timeout=20)
+        try:
+            _send_gmail(to, subject, html, text, client)
+        except httpx.HTTPError as exc:
+            raise MailError(f"No se pudo contactar con Gmail: {exc}") from exc
+        finally:
+            if own:
+                client.close()
+        return True
     own = client is None
     client = client or httpx.Client(timeout=20)
     try:

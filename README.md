@@ -124,7 +124,28 @@ Si prefieres guardarlos en **Supabase Storage** (opcional):
 
 ---
 
-## 5. Correo con Resend
+## 5. Correo
+
+### Opción recomendada: tu Gmail (API de Gmail)
+Render **bloquea el SMTP en el plan gratuito**, así que se usa la API de Gmail, que va por HTTPS. Los avisos salen desde tu Gmail (límite: unos 500 al día).
+
+1. En <https://console.cloud.google.com/>, elige o crea un proyecto.
+2. Activa la API de Gmail en <https://console.cloud.google.com/apis/library/gmail.googleapis.com> → **Habilitar**.
+3. En <https://console.cloud.google.com/auth/overview> → **Comenzar**, configura la pantalla de consentimiento:
+   - nombre `Correcciones` y tu Gmail como correo de asistencia;
+   - en **Público**, elige *Externo*;
+   - tu Gmail como contacto. Después pulsa **Crear**.
+4. En **Público**, pulsa **Publicar aplicación** para pasarla a *En producción*. Si se queda en «Prueba», el permiso caduca cada 7 días.
+5. En **Clientes → Crear cliente**, elige tipo **Aplicación de escritorio** y pulsa **Crear**. Copia el **ID de cliente** y el **secreto**.
+6. Pégalos en `configuracion-nube.env` (`GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`) y haz **doble clic en `autorizar_gmail.bat`**:
+   - en el navegador, elige tu cuenta;
+   - aparecerá «Google no ha verificado esta app»: pulsa *Configuración avanzada → Ir a Correcciones* y después *Continuar*;
+   - se guarda `GMAIL_REFRESH_TOKEN` y te llega un correo de prueba.
+7. En Render (*Environment*), añade `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` y `GMAIL_SENDER`.
+
+El permiso es **solo para enviar**: la app no puede leer tu correo. Puedes retirarlo cuando quieras en <https://myaccount.google.com/permissions>.
+
+### Alternativa: Resend (requiere dominio propio)
 
 1. Crea una cuenta en [resend.com](https://resend.com).
 2. En **Domains → Add domain**, añade tu dominio (por ejemplo `tudominio.com`). Crea en tu proveedor DNS los registros que te indica (SPF/DKIM) y pulsa **Verify**.

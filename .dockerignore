@@ -16,3 +16,4 @@ __pycache__
 README.md
 configuracion-nube.env
 ejecutar_local.bat
+autorizar_gmail.bat
