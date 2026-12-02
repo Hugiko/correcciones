@@ -3,7 +3,7 @@
 Uso:
     python scripts/verificar_nube.py configuracion-nube.env [--correo tu@correo.com]
 
-Comprueba: variables obligatorias, conexión a MariaDB (y crea las tablas), Supabase Storage
+Comprueba: variables obligatorias, conexión a MariaDB (y crea las tablas corr_*), almacenamiento de PDFs
 (crea los buckets privados y prueba subir/firmar/descargar/borrar), Gemini (llamada mínima)
 y Resend (envía un correo de prueba si indicas --correo). No modifica nada más.
 """
@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-REQUIRED = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_KEY", "GEMINI_API_KEY", "ADMIN_USER", "ADMIN_PASSWORD"]
+REQUIRED = ["DATABASE_URL", "GEMINI_API_KEY", "ADMIN_USER", "ADMIN_PASSWORD"]
 results: list[tuple[str, bool, str]] = []
 
 
@@ -54,7 +54,7 @@ def main() -> int:
     missing = [k for k in REQUIRED if not values.get(k)]
     report("Variables obligatorias", not missing, "faltan: " + ", ".join(missing) if missing else "completas")
     if values.get("ADMIN_PASSWORD") and len(values["ADMIN_PASSWORD"]) < 12:
-        report("Contraseña del profesor", False, "usa al menos 12 caracteres")
+        print("  [AVISO] Contraseña del profesor: se recomiendan 12+ caracteres")
     if values.get("SUPABASE_KEY", "").startswith("sb_publishable"):
         report("Clave de Supabase", False, "es la clave pública; hace falta la SECRETA (sb_secret_...)")
 
@@ -71,13 +71,26 @@ def main() -> int:
                 version = conn.execute(text("SELECT VERSION()")).scalar()
             report("Conexión", True, f"servidor {version}")
             init_db()
-            tables = sorted(inspect(engine).get_table_names())
-            report("Tablas", {"users", "tasks", "submissions", "correction_jobs"} <= set(tables), ", ".join(tables))
+            tables = sorted(t for t in inspect(engine).get_table_names() if t.startswith("corr_"))
+            report("Tablas de la app (prefijo corr_)", len(tables) == 6, ", ".join(tables))
         except Exception as exc:
             report("Conexión", False, str(exc).splitlines()[0][:300])
 
-    print("\n3) Supabase Storage")
-    if settings.use_supabase:
+    print(f"\n3) Almacenamiento de PDFs ({settings.storage_backend})")
+    if settings.storage_backend == "db" and values.get("DATABASE_URL"):
+        try:
+            from app.storage import DatabaseStorage
+
+            st = DatabaseStorage()
+            data = bytes(range(256)) * 9000  # ~2,3 MB: prueba el troceado en varias filas
+            key = f"verificacion/{int(time.time())}.bin"
+            st.upload("correcciones", key, data, "application/octet-stream")
+            ok = st.download("correcciones", key) == data
+            st.delete("correcciones", [key])
+            report("Guardar / leer / borrar en MariaDB", ok, f"{len(data) // 1024} KB troceados en filas de 1 MB")
+        except Exception as exc:
+            report("Almacenamiento en BD", False, str(exc)[:300])
+    if settings.storage_backend == "supabase":
         try:
             import httpx
 

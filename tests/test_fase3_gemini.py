@@ -68,3 +68,16 @@ def test_permanent_error_and_empty_answer(monkeypatch):
 def test_missing_api_key():
     with pytest.raises(AIError, match="GEMINI_API_KEY"):
         GeminiCorrector(api_key="")  # en los tests GEMINI_API_KEY está vacía
+
+
+def test_falls_back_to_next_model_when_overloaded(monkeypatch):
+    g, fake = _client(monkeypatch, [_api_error(503)] * 4 + [SimpleNamespace(text=GOOD_TEX)])
+    assert g.fix(GOOD_TEX, "error").startswith(r"\documentclass")
+    assert fake.calls[0]["model"] == "modelo-de-prueba" and fake.calls[-1]["model"] != "modelo-de-prueba"
+    assert g.used_model == fake.calls[-1]["model"]
+
+
+def test_all_models_overloaded_gives_clear_error(monkeypatch):
+    g, _ = _client(monkeypatch, [_api_error(503)] * 30)
+    with pytest.raises(AIError, match="saturado"):
+        g.fix(GOOD_TEX, "error")

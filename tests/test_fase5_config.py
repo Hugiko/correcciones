@@ -8,11 +8,13 @@ from app.db import normalize_database_url
 
 
 def test_refuses_to_start_on_render_without_external_services(monkeypatch):
+    monkeypatch.delenv("STORAGE", raising=False)
     bad = dataclasses.replace(config.settings, on_render=True, database_configured=False, supabase_url="", supabase_key="")
     monkeypatch.setattr(main, "settings", bad)
-    with pytest.raises(RuntimeError, match="DATABASE_URL.*SUPABASE"):
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
         main.check_production_config()
-    ok = dataclasses.replace(bad, database_configured=True, supabase_url="https://x.supabase.co", supabase_key="k")
+    ok = dataclasses.replace(bad, database_configured=True)  # PDFs en la BD por defecto
+    assert ok.storage_backend == "db"
     monkeypatch.setattr(main, "settings", ok)
     main.check_production_config()  # no lanza
 

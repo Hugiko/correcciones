@@ -15,6 +15,7 @@ os.environ.update(
     {
         "NO_DOTENV": "1",
         "RENDER": "",
+        "STORAGE": "local",
         "DATABASE_URL": f"sqlite:///{(_TMP / 'test.db').as_posix()}",
         "LOCAL_STORAGE_DIR": str(_TMP / "storage"),
         "SECRET_KEY": "clave-de-test-" + "x" * 40,

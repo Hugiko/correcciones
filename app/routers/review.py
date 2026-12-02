@@ -205,7 +205,7 @@ def diagnostics(request: Request, db: Session = Depends(get_db)):
         storage.upload(settings.bucket_correcciones, key, b"ok", "text/plain")
         ok = storage.download(settings.bucket_correcciones, key) == b"ok"
         storage.delete(settings.bucket_correcciones, [key])
-        kind = "Supabase Storage" if settings.use_supabase else "LOCAL (solo para desarrollo: en Render se pierde al reiniciar)"
+        kind = {"supabase": "Supabase Storage", "db": "Base de datos (MariaDB)"}.get(settings.storage_backend, "LOCAL (solo para desarrollo: en Render se pierde al reiniciar)")
         checks.append(("Almacenamiento", ok, f"{kind} · buckets: {', '.join(all_buckets())}"))
     except Exception as exc:
         checks.append(("Almacenamiento", False, str(exc)[:300]))

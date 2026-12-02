@@ -64,6 +64,7 @@ class GeminiCorrector:
             raise AIError("Falta GEMINI_API_KEY: no se puede generar la corrección.")
         self.types = types
         self.model = model or settings.gemini_model
+        self.used_model = self.model
         self.client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=settings.gemini_timeout * 1000))
 
     # ----------------------------------------------------------------- utilidades
@@ -75,15 +76,27 @@ class GeminiCorrector:
             max_output_tokens=settings.gemini_max_output_tokens,
         )
         delays = [5, 20, 60]
-        for attempt in range(len(delays) + 1):
-            try:
-                resp = self.client.models.generate_content(model=self.model, contents=contents, config=config)
-            except errors.APIError as exc:
-                if exc.code in TRANSIENT_CODES and attempt < len(delays):
-                    log.warning("Gemini %s (intento %d): %s. Reintentando en %ds", exc.code, attempt + 1, exc, delays[attempt])
-                    time.sleep(delays[attempt])
-                    continue
-                raise AIError(f"Error de la API de Gemini ({exc.code}): {exc}") from exc
+        models = [self.model] + [m for m in settings.gemini_fallback_models if m != self.model]
+        last_exc: Exception | None = None
+        for model in models:
+            resp = None
+            for attempt in range(len(delays) + 1):
+                try:
+                    resp = self.client.models.generate_content(model=model, contents=contents, config=config)
+                    break
+                except errors.APIError as exc:
+                    last_exc = exc
+                    if exc.code in TRANSIENT_CODES and attempt < len(delays):
+                        log.warning("Gemini %s %s (intento %d). Reintentando en %ds", model, exc.code, attempt + 1, delays[attempt])
+                        time.sleep(delays[attempt])
+                        continue
+                    if exc.code in TRANSIENT_CODES or exc.code == 404:
+                        log.warning("Gemini %s no disponible (%s): se prueba el siguiente modelo", model, exc.code)
+                        break  # siguiente modelo de reserva
+                    raise AIError(f"Error de la API de Gemini ({exc.code}): {exc}") from exc
+            if resp is None:
+                continue
+            self.used_model = model
             text = getattr(resp, "text", None)
             if not text:
                 reason = None
@@ -93,7 +106,7 @@ class GeminiCorrector:
                     reason = getattr(getattr(resp, "prompt_feedback", None), "block_reason", None)
                 raise AIError(f"Gemini no devolvió texto (motivo: {reason}).")
             return text
-        raise AIError("Gemini no respondió tras varios intentos.")  # pragma: no cover
+        raise AIError(f"Gemini está saturado o no disponible ({', '.join(models)}). Pulsa «Regenerar» más tarde. Último error: {last_exc}")
 
     def _pdf_part(self, data: bytes, name: str, uploaded: list):
         if len(data) <= INLINE_LIMIT:

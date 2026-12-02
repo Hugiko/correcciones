@@ -16,14 +16,14 @@ Alumno ──sube PDF──▶ FastAPI ──▶ cola (tabla en MariaDB) ──�
                        │                                     │  2. filtro de seguridad + latexmk/pdflatex
                        │                                     │  3. ¿error? log → Gemini → reintento (máx. 3)
                        ▼                                     ▼
-              Supabase Storage (privado)  ◀── .tex + PDF ────┘   estado: «lista para revisar»
+              MariaDB (tablas corr_files)  ◀── .tex + PDF ────┘   estado: «lista para revisar»
 Profesor ──revisa──▶ Enviar ──▶ Resend (correo) ──▶ el alumno descarga la corrección
 ```
 
 **Tecnologías**
 - Python 3.12 + FastAPI, con plantillas Jinja2 y HTML/CSS/JS sin frameworks.
-- SQLAlchemy sobre **MariaDB/MySQL**.
-- Supabase **Storage** para los PDF.
+- SQLAlchemy sobre **MariaDB/MySQL**. Los PDF se guardan **en la misma MariaDB** (troceados en filas de 1 MB); Supabase Storage es opcional.
+- Todas las tablas llevan el prefijo `corr_`, así que pueden convivir con otras tablas en la misma base de datos (por ejemplo, la de un servidor de juego).
 - Gemini (SDK `google-genai`).
 - Resend para el correo.
 - TeX Live dentro de la imagen Docker.
@@ -55,7 +55,7 @@ Profesor ──revisa──▶ Enviar ──▶ Resend (correo) ──▶ el alu
 |---|---|---|
 | **Render** | Ejecutar la app (Docker). Render construye la imagen por ti: **no necesitas tener Docker instalado**. | Gratis (plan *free*) o ~7 $/mes (*starter*) |
 | **MariaDB/MySQL** | Usuarios, tareas, entregas y la cola de trabajos | El de tu hosting o un proveedor gestionado |
-| **Supabase** | Solo **Storage**: guardar los PDF en buckets privados | Gratis hasta 1 GB |
+| **Supabase** (opcional) | Guardar los PDF fuera de la BD, si lo prefieres | Gratis hasta 1 GB |
 | **Google AI Studio** | Clave de la API de Gemini | Pago por uso (céntimos por corrección) |
 | **Resend** | Correo de aviso al alumno | Gratis hasta 3000 correos/mes |
 | **GitHub** | Repositorio desde el que despliega Render | Gratis |
@@ -95,9 +95,12 @@ Si prefieres crear las tablas a mano, tienes el SQL en [docs/schema_mariadb.sql]
 
 ---
 
-## 3. Supabase Storage (buckets)
+## 3. Almacenamiento de los PDF
 
-Supabase se usa **solo para guardar los PDF**, no como base de datos.
+**Por defecto no hay que hacer nada:** los PDF se guardan en MariaDB (tablas `corr_files` y `corr_file_chunks`) y siempre se descargan a través de la app, que comprueba permisos.
+Cada entrega ocupa lo que pese el PDF (normalmente 1–5 MB); vigila el espacio de tu base de datos.
+
+Si prefieres guardarlos en **Supabase Storage** (opcional):
 
 1. En [supabase.com](https://supabase.com), crea un proyecto: **New project**. Elige una región de la UE, por ejemplo *Central EU (Frankfurt)*.
 2. Copia los datos de conexión:
@@ -206,6 +209,8 @@ El archivo `.env`, con tus claves, está en `.gitignore`: **nunca se sube**.
 
 ## 9. Desarrollo local y tests
 
+**Demostración rápida en Windows:** doble clic en `ejecutar_local.bat`. Arranca la app en http://localhost:8000 con la IA simulada y datos de ejemplo (profesor `profe`/`profe1234`, alumno `alumno`/`alumno1234`). No necesita claves.
+
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows   (en Linux/macOS: source .venv/bin/activate)
@@ -253,8 +258,9 @@ docker run --env-file .env -p 8000:8000 correcciones
 | Variable | Obligatoria | Descripción |
 |---|---|---|
 | `DATABASE_URL` | Sí (en Render) | `mysql+pymysql://usuario:clave@host:3306/bd?charset=utf8mb4` |
-| `SUPABASE_URL` | Sí (en Render) | URL del proyecto de Supabase |
-| `SUPABASE_KEY` | Sí (en Render) | Clave **secreta** (`sb_secret_...` o `service_role`) |
+| `SUPABASE_URL` / `SUPABASE_KEY` | No | Solo si quieres los PDF en Supabase en vez de en MariaDB |
+| `STORAGE` | No | `db` (por defecto con MariaDB), `supabase` o `local` (solo desarrollo) |
+| `GEMINI_FALLBACK_MODELS` | No | Modelos de reserva si el principal está saturado |
 | `GEMINI_API_KEY` | Sí | Clave de Google AI Studio |
 | `GEMINI_MODEL` | No | Por defecto `gemini-3.8-flash` |
 | `RESEND_API_KEY` | Recomendada | Sin ella, los correos se simulan |
@@ -351,7 +357,7 @@ Dockerfile, render.yaml, requirements*.txt, .env.example
 
 | Síntoma | Causa probable |
 |---|---|
-| El despliegue falla con «Faltan variables de entorno en Render» | Falta `DATABASE_URL` o `SUPABASE_URL`/`SUPABASE_KEY` |
+| El despliegue falla con «Faltan variables de entorno en Render» | Falta `DATABASE_URL` |
 | `Can't connect to MySQL server` / `Access denied` | La BD no acepta conexiones remotas, las IP de Render no están en la lista blanca, la contraseña está mal codificada en la URL o el usuario no tiene permisos sobre la BD |
 | Diagnóstico → Almacenamiento con error 400/403 | Has puesto la clave `anon`/*publishable* en vez de la **secreta**, o la URL del proyecto no es correcta |
 | Supabase deja de responder tras unos días sin uso | Los proyectos gratuitos se **pausan** tras una semana de inactividad. Reactívalo desde el panel de Supabase |

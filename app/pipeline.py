@@ -73,7 +73,7 @@ def run_generation(
         statement_pdf, solution_pdf, title=title, subject=subject, description=description,
         instructions=instructions, previous_tex=previous_tex,
     )
-    steps.append(f"Gemini ({settings.gemini_model}) generó {len(tex)} caracteres de LaTeX en {time.monotonic() - t0:.0f} s.")
+    steps.append(f"Gemini ({getattr(corrector, 'used_model', settings.gemini_model)}) generó {len(tex)} caracteres de LaTeX en {time.monotonic() - t0:.0f} s.")
     escaped_name = latex_escape(student_name)
     errors = ""
     full = None

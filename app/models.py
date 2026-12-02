@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
-from sqlalchemy.dialects.mysql import MEDIUMTEXT
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
+from sqlalchemy.dialects.mysql import MEDIUMBLOB, MEDIUMTEXT
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 LongText = Text().with_variant(MEDIUMTEXT(), "mysql", "mariadb")
@@ -75,7 +75,7 @@ JOB_STATUS_LABELS = {
 
 # --------------------------------------------------------------------------- tablas
 class User(Base):
-    __tablename__ = "users"
+    __tablename__ = "corr_users"
     __table_args__ = TABLE_OPTS
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -104,7 +104,7 @@ class User(Base):
 
 
 class Task(Base):
-    __tablename__ = "tasks"
+    __tablename__ = "corr_tasks"
     __table_args__ = TABLE_OPTS
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -125,12 +125,12 @@ class Task(Base):
 class Submission(Base):
     """Una tarea asignada a un alumno (la «entrega»)."""
 
-    __tablename__ = "submissions"
-    __table_args__ = (UniqueConstraint("task_id", "student_id", name="uq_submission_task_student"), TABLE_OPTS)
+    __tablename__ = "corr_submissions"
+    __table_args__ = (UniqueConstraint("task_id", "student_id", name="uq_corr_submission_task_student"), TABLE_OPTS)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), index=True)
-    student_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("corr_tasks.id", ondelete="CASCADE"), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("corr_users.id", ondelete="CASCADE"), index=True)
     status: Mapped[str] = mapped_column(String(20), default=Status.PENDIENTE, index=True)
 
     solution_key: Mapped[str | None] = mapped_column(String(300), nullable=True)
@@ -181,11 +181,11 @@ class Submission(Base):
 class CorrectionJob(Base):
     """Cola de trabajos en base de datos (sin Redis)."""
 
-    __tablename__ = "correction_jobs"
+    __tablename__ = "corr_jobs"
     __table_args__ = TABLE_OPTS
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    submission_id: Mapped[int] = mapped_column(ForeignKey("submissions.id", ondelete="CASCADE"), index=True)
+    submission_id: Mapped[int] = mapped_column(ForeignKey("corr_submissions.id", ondelete="CASCADE"), index=True)
     version: Mapped[int] = mapped_column(Integer)
     kind: Mapped[str] = mapped_column(String(16), default="generate")  # generate | compile
     status: Mapped[str] = mapped_column(String(16), default=JobStatus.QUEUED, index=True)
@@ -207,3 +207,33 @@ class CorrectionJob(Base):
     @property
     def kind_label(self) -> str:
         return {"generate": "Corrección IA", "compile": "Compilar .tex"}.get(self.kind, self.kind)
+
+
+# --------------------------------------------------------------------------- archivos en la base de datos
+# Los PDF se guardan troceados (1 MB por fila) para no chocar con max_allowed_packet de MariaDB.
+ChunkBlob = LargeBinary().with_variant(MEDIUMBLOB(), "mysql", "mariadb")
+
+
+class StoredFile(Base):
+    __tablename__ = "corr_files"
+    __table_args__ = (UniqueConstraint("bucket", "key", name="uq_corr_files_bucket_key"), TABLE_OPTS)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    bucket: Mapped[str] = mapped_column(String(40))
+    key: Mapped[str] = mapped_column(String(300))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    chunks: Mapped[list[FileChunk]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="FileChunk.seq"
+    )
+
+
+class FileChunk(Base):
+    __tablename__ = "corr_file_chunks"
+    __table_args__ = TABLE_OPTS
+
+    file_id: Mapped[int] = mapped_column(ForeignKey("corr_files.id", ondelete="CASCADE"), primary_key=True)
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True)
+    data: Mapped[bytes] = mapped_column(ChunkBlob)

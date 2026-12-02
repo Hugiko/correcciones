@@ -141,14 +141,97 @@ class SupabaseStorage:
         return RedirectResponse(url, status_code=303, headers={"Cache-Control": "no-store"})
 
 
-_storage: LocalStorage | SupabaseStorage | None = None
+class DatabaseStorage:
+    """Guarda los archivos en la propia base de datos (MariaDB), troceados en filas de 1 MB.
+
+    Las descargas pasan siempre por la app, que comprueba permisos antes de servir nada.
+    """
+
+    CHUNK = 1024 * 1024
+
+    def ensure_ready(self, buckets: list[str]) -> None:  # las tablas las crea init_db()
+        pass
+
+    def upload(self, bucket: str, key: str, data: bytes, content_type: str) -> None:
+        from sqlalchemy import delete as sql_delete
+
+        from .db import SessionLocal
+        from .models import FileChunk, StoredFile
+
+        _check_key(key)
+        with SessionLocal() as db:
+            try:
+                db.execute(sql_delete(StoredFile).where(StoredFile.bucket == bucket, StoredFile.key == key))
+                f = StoredFile(bucket=bucket, key=key, content_type=content_type, size=len(data))
+                db.add(f)
+                db.flush()
+                for seq, start in enumerate(range(0, max(len(data), 1), self.CHUNK)):
+                    db.add(FileChunk(file_id=f.id, seq=seq, data=data[start : start + self.CHUNK]))
+                    db.flush()  # una fila por envío: nunca supera max_allowed_packet
+                db.commit()
+            except Exception as exc:
+                db.rollback()
+                raise StorageError(f"No se pudo guardar {bucket}/{key}: {exc}") from exc
+
+    def _get(self, db, bucket: str, key: str):
+        from sqlalchemy import select
+
+        from .models import StoredFile
+
+        return db.scalar(select(StoredFile).where(StoredFile.bucket == bucket, StoredFile.key == key))
+
+    def download(self, bucket: str, key: str) -> bytes:
+        from .db import SessionLocal
+
+        with SessionLocal() as db:
+            f = self._get(db, bucket, key)
+            if f is None:
+                raise StorageError(f"No existe {bucket}/{key}")
+            return b"".join(c.data for c in f.chunks)
+
+    def delete(self, bucket: str, keys: list[str]) -> None:
+        from sqlalchemy import delete as sql_delete
+
+        from .db import SessionLocal
+        from .models import FileChunk, StoredFile
+
+        keys = [k for k in keys if k]
+        if not keys:
+            return
+        with SessionLocal() as db:
+            ids = [f.id for f in db.query(StoredFile).filter(StoredFile.bucket == bucket, StoredFile.key.in_(keys))]
+            if ids:
+                db.execute(sql_delete(FileChunk).where(FileChunk.file_id.in_(ids)))
+                db.execute(sql_delete(StoredFile).where(StoredFile.id.in_(ids)))
+                db.commit()
+
+    def serve(self, bucket: str, key: str, filename: str, media_type: str, download: bool) -> Response:
+        try:
+            data = self.download(bucket, key)
+        except StorageError:
+            return Response("Archivo no encontrado", status_code=404)
+        disposition = "attachment" if download else "inline"
+        return Response(
+            data,
+            media_type=media_type,
+            headers={
+                "Content-Disposition": f"{disposition}; filename*=utf-8''{quote(filename)}",
+                "Cache-Control": "private, no-store",
+            },
+        )
 
 
-def get_storage() -> LocalStorage | SupabaseStorage:
+_storage: LocalStorage | SupabaseStorage | DatabaseStorage | None = None
+
+
+def get_storage() -> LocalStorage | SupabaseStorage | DatabaseStorage:
     global _storage
     if _storage is None:
-        if settings.use_supabase:
+        if settings.storage_backend == "supabase":
             _storage = SupabaseStorage(settings.supabase_url, settings.supabase_key, settings.signed_url_ttl)
+        elif settings.storage_backend == "db":
+            log.info("Los PDF se guardan en la base de datos")
+            _storage = DatabaseStorage()
         else:
             log.warning("SUPABASE_URL/SUPABASE_KEY no definidas: se usa almacenamiento local en %s", settings.local_storage_dir)
             _storage = LocalStorage(settings.local_storage_dir)

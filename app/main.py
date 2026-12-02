@@ -58,8 +58,8 @@ def check_production_config() -> None:
     missing = []
     if not settings.database_configured:
         missing.append("DATABASE_URL (MariaDB/MySQL)")
-    if not settings.use_supabase:
-        missing.append("SUPABASE_URL y SUPABASE_KEY")
+    if settings.storage_backend == "local":
+        missing.append("almacenamiento persistente (no uses STORAGE=local en Render)")
     if missing:
         raise RuntimeError("Faltan variables de entorno en Render: " + ", ".join(missing) + ". Revisa el README.")
     if not settings.gemini_api_key:

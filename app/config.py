@@ -69,6 +69,7 @@ class Settings:
     # IA
     gemini_api_key: str
     gemini_model: str
+    gemini_fallback_models: tuple
     gemini_max_output_tokens: int
     gemini_timeout: int
     # LaTeX
@@ -100,6 +101,17 @@ class Settings:
     def use_supabase(self) -> bool:
         return bool(self.supabase_url and self.supabase_key)
 
+    @property
+    def storage_backend(self) -> str:
+        """STORAGE=db|supabase|local. Por defecto: Supabase si está configurado; si no, la base de datos
+        (cuando hay DATABASE_URL); y si tampoco, una carpeta local (solo desarrollo)."""
+        choice = os.environ.get("STORAGE", "").strip().lower()
+        if choice in {"db", "supabase", "local"}:
+            return choice
+        if self.use_supabase:
+            return "supabase"
+        return "db" if self.database_configured else "local"
+
 
 def load_settings() -> Settings:
     secret = _env("SECRET_KEY")
@@ -129,6 +141,8 @@ def load_settings() -> Settings:
         signed_url_ttl=_int("SIGNED_URL_TTL", 60),
         gemini_api_key=_env("GEMINI_API_KEY"),
         gemini_model=_env("GEMINI_MODEL", "gemini-3.8-flash"),
+        # Si el modelo principal está saturado (503/429) se prueban estos, en orden.
+        gemini_fallback_models=tuple(m.strip() for m in _env("GEMINI_FALLBACK_MODELS", "gemini-3.6-flash,gemini-3.5-flash-lite").split(",") if m.strip()),
         gemini_max_output_tokens=_int("GEMINI_MAX_OUTPUT_TOKENS", 32768),
         gemini_timeout=_int("GEMINI_TIMEOUT", 300),
         latexmk_path=_env("LATEXMK_PATH", "latexmk"),
