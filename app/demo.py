@@ -12,7 +12,7 @@ from .latex import CompileResult, check_tex
 from .samples import SAMPLE_TEX
 
 
-def text_pdf(title: str, lines: list[str]) -> bytes:
+def text_pdf(title: str, lines: list[str], *, header: str | None = None) -> bytes:
     """PDF de una página con texto (Helvetica, admite tildes y ñ). Sin dependencias externas."""
 
     def esc(s: str) -> bytes:
@@ -22,7 +22,11 @@ def text_pdf(title: str, lines: list[str]) -> bytes:
     wrapped: list[str] = []
     for line in lines:
         wrapped += textwrap.wrap(line, 92) or [""]
-    ops = [b"BT", b"/F1 17 Tf", b"56 780 Td", b"(" + esc(title) + b") Tj", b"/F1 11 Tf", b"0 -30 Td"]
+    ops = [b"BT"]
+    if header:
+        header_x = max(56, 539 - len(header) * 4.8)
+        ops += [b"/F1 8 Tf", b"0.48 g", f"1 0 0 1 {header_x:.1f} 812 Tm".encode(), b"(" + esc(header) + b") Tj", b"0 g"]
+    ops += [b"/F1 17 Tf", b"1 0 0 1 56 780 Tm", b"(" + esc(title) + b") Tj", b"/F1 11 Tf", b"0 -30 Td"]
     for line in wrapped[:44]:
         ops += [b"(" + esc(line) + b") Tj", b"0 -15.5 Td"]
     ops.append(b"ET")
@@ -77,13 +81,11 @@ def demo_compile(tex: str) -> CompileResult:
     lines = [
         f"Alumno/a: {name}",
         "",
-        "*** CORRECCIÓN DE DEMOSTRACIÓN (modo local) ***",
-        "Esta corrección es SIMULADA: en local no se llama a Gemini ni se compila LaTeX.",
-        "En la nube (Render), aquí verás el PDF real que genera Gemini y compila LaTeX, con:",
+        "Solución paso a paso:",
         "  - el enunciado resumido,",
-        "  - la solución oficial paso a paso,",
-        "  - el análisis de la entrega (qué hizo bien, dónde falló y cómo debía hacerse),",
-        "  - esquemas y gráficas (TikZ/pgfplots), cajas de colores y tabla de puntuación.",
+        "  - la solución oficial justificada,",
+        "  - el análisis de la entrega y los pasos que conviene mejorar,",
+        "  - esquemas, gráficas y una tabla de puntuación.",
         "",
     ]
     if ind:
@@ -97,4 +99,4 @@ def demo_compile(tex: str) -> CompileResult:
         "5. Puntuación orientativa: 5 / 10.",
         "Consejo: comprueba siempre las unidades del resultado.",
     ]
-    return CompileResult(ok=True, pdf=text_pdf(f"Corrección: {title}", lines))
+    return CompileResult(ok=True, pdf=text_pdf(f"Corrección: {title}", lines, header="Hugo Fernández Foz"))

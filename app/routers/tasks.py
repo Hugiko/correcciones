@@ -54,7 +54,21 @@ def tasks_list(request: Request, db: Session = Depends(get_db)):
     stats: dict[int, dict[str, int]] = {}
     for task_id, status, n in rows:
         stats.setdefault(task_id, {})[status] = n
-    return render(request, "admin/tasks.html", {"tasks": tasks, "stats": stats})
+    grade_rows = db.execute(
+        select(Submission.task_id, func.avg(Submission.correction_score), func.count(Submission.correction_score))
+        .where(Submission.correction_score.is_not(None))
+        .group_by(Submission.task_id)
+    )
+    grades: dict[int, dict[str, float | int]] = {}
+    task_means: list[float] = []
+    for task_id, mean, count in grade_rows:
+        grades[task_id] = {"mean": float(mean), "count": int(count)}
+        task_means.append(float(mean))
+    general_grade = sum(task_means) / len(task_means) if task_means else None
+    return render(request, "admin/tasks.html", {
+        "tasks": tasks, "stats": stats, "grades": grades, "general_grade": general_grade,
+        "graded_task_count": len(task_means),
+    })
 
 
 @router.get("/nueva")

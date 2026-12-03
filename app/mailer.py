@@ -150,3 +150,25 @@ def send_correction_ready(student_name: str, email: str, task_title: str, client
     html = _env.get_template("correction_ready.html").render(**ctx)
     text = _env.get_template("correction_ready.txt").render(**ctx)
     return send_email(email, f"Tu tarea «{task_title}» ya está corregida", html, text, client=client)
+
+
+def send_submission_received(
+    teacher_email: str,
+    student_name: str,
+    task_title: str,
+    submission_id: int,
+    *,
+    resubmission: bool = False,
+    client: httpx.Client | None = None,
+) -> bool:
+    ctx = {
+        "nombre": student_name,
+        "titulo": task_title,
+        "url_revision": f"{settings.base_url}/admin/entregas/{submission_id}",
+        "reentrega": resubmission,
+        "app_name": settings.app_name,
+    }
+    subject = f"{'Nueva versión de' if resubmission else 'Nueva entrega de'} «{task_title}»"
+    html = _env.get_template("submission_received.html").render(**ctx)
+    text = _env.get_template("submission_received.txt").render(**ctx)
+    return send_email(teacher_email, subject, html, text, client=client)

@@ -2,27 +2,58 @@
 {% from "_macros.html" import student_badge, due with context %}
 {% block title %}Mis tareas{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Hola, {{ user.display_name }}</h1></div>
-<section class="card">
-  <h2>Mis tareas</h2>
-  {% if subs %}
-  <table class="table">
-    <thead><tr><th>Tarea</th><th>Fecha límite</th><th>Estado</th><th></th></tr></thead>
-    <tbody>
-    {% for s in subs %}
-      <tr>
-        <td data-label="Tarea"><a href="/alumno/tareas/{{ s.id }}">{{ s.task.title }}</a>
-          {% if s.task.subject %}<span class="muted small"> · {{ s.task.subject }}</span>{% endif %}</td>
-        <td data-label="Fecha límite">{{ due(s.task) }}</td>
-        <td data-label="Estado">{{ student_badge(s) }}</td>
-        <td><a class="btn btn-small {{ 'btn-primary' if s.status in ('pendiente', 'enviada') else '' }}" href="/alumno/tareas/{{ s.id }}">
-          {% if s.status == 'pendiente' %}Entregar{% elif s.status == 'enviada' %}Ver corrección{% else %}Ver{% endif %}</a></td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p class="muted">No tienes tareas asignadas por ahora.</p>
-  {% endif %}
+<div class="page-head task-page-head">
+  <div><div class="eyebrow"><span class="eyebrow-line"></span> TU ESPACIO DE APRENDIZAJE</div><h1>Hola, {{ user.display_name }}</h1><p class="muted">Cada paso cuenta. Aquí tienes tu próxima aventura.</p></div>
+</div>
+<section class="student-hero">
+  <div class="student-hero-copy"><span class="student-hero-kicker">CENTRO DE APRENDIZAJE</span><h2>Tu curiosidad<br>te lleva <em>más lejos.</em></h2><p>Organiza tus tareas, sigue tu progreso y descubre todo lo que ya eres capaz de resolver.</p><a class="student-hero-link" href="#mis-tareas">Ver mis tareas <span>↓</span></a></div>
+  <div class="student-hero-art" aria-hidden="true">
+    <svg viewBox="0 0 440 250" role="presentation">
+      <defs><radialGradient id="studentPlanet" cx="33%" cy="28%"><stop stop-color="#9beaff"/><stop offset=".2" stop-color="#43aaf0"/><stop offset=".6" stop-color="#165a9e"/><stop offset="1" stop-color="#08152a"/></radialGradient><radialGradient id="studentGlow"><stop stop-color="#42bfff" stop-opacity=".35"/><stop offset="1" stop-color="#42bfff" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="235" cy="123" r="120" fill="url(#studentGlow)"/><g fill="none" stroke="#51c7ff" stroke-opacity=".55"><ellipse cx="235" cy="123" rx="199" ry="61" transform="rotate(-17 235 123)"/><ellipse cx="235" cy="123" rx="169" ry="96" transform="rotate(25 235 123)" stroke-dasharray="3 8"/></g><circle cx="235" cy="123" r="78" fill="url(#studentPlanet)" stroke="#70d8ff" stroke-opacity=".68"/>
+      <path d="M168 104l20-21 17 2 12 16-11 13-16 5-12-5zM218 139l19-14 17 5 14 18-11 18-7 24-14 7-11-18-14-18zM252 82l20-11 20 7 11 15-17 8-14-5-13 3-10-9z" fill="#41c9aa" fill-opacity=".84"/>
+      <g transform="translate(202 105)" filter="drop-shadow(0 6px 12px #020711aa)"><path d="M0 10c13-7 26-7 39 0v34c-13-7-26-7-39 0z" fill="#effaff"/><path d="M39 10c13-7 26-7 39 0v34c-13-7-26-7-39 0z" fill="#b7e7ff"/><path d="M39 10v34" stroke="#459ad0" stroke-width="2"/><path d="M8 19h23M8 25h20M47 19h22M47 25h19" stroke="#64a8d1" stroke-width="1.5" stroke-linecap="round"/></g>
+      <g fill="#d5f3ff"><circle cx="62" cy="57" r="1.5"/><circle cx="116" cy="191" r="1"/><circle cx="354" cy="61" r="1.6"/><circle cx="378" cy="173" r="1"/><circle cx="308" cy="218" r="1.4"/></g><circle cx="344" cy="100" r="5" fill="#45e0b0"/><circle cx="344" cy="100" r="11" fill="none" stroke="#45e0b0" stroke-opacity=".5"/>
+    </svg>
+    <span class="student-orbit-caption">TU SIGUIENTE DESCUBRIMIENTO</span>
+  </div>
 </section>
+<section class="student-stats" aria-label="Resumen de tus tareas">
+  <article class="student-stat"><span class="student-stat-icon cyan-icon">◇</span><span class="student-stat-value">{{ subs | length }}</span><span class="student-stat-label">Mis tareas</span><small>Asignadas en tu espacio</small></article>
+  <article class="student-stat"><span class="student-stat-icon violet-icon">◷</span><span class="student-stat-value">{{ pending_count }}</span><span class="student-stat-label">Pendientes</span><small>Tu próximo paso</small></article>
+  <article class="student-stat {{ 'student-stat-alert' if overdue_count else '' }}"><span class="student-stat-icon orange-icon">⌁</span><span class="student-stat-value">{{ overdue_count }}</span><span class="student-stat-label">Retrasadas</span><small>{{ 'Tienen fecha vencida' if overdue_count else 'Vas al día' }}</small></article>
+  <article class="student-stat"><span class="student-stat-icon green-icon">✳</span>{% if average_grade is not none %}<span class="student-stat-value">{{ '%.1f'|format(average_grade)|replace('.', ',') }}<i>/10</i></span>{% else %}<span class="student-stat-value">—</span>{% endif %}<span class="student-stat-label">Media de nota</span><small>{{ graded_count }} {{ 'corrección revisada' if graded_count == 1 else 'correcciones revisadas' }}</small></article>
+</section>
+{% if subs %}
+<section id="mis-tareas" class="student-tasks-section">
+  <div class="student-section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> TABLERO PERSONAL</div><h2>Mis tareas</h2></div><span class="student-section-count">{{ subs | length }} {{ 'MISIÓN' if subs | length == 1 else 'MISIONES' }}</span></div>
+  <div class="task-grid student-task-grid" aria-label="Mis tareas">
+  {% for s in subs %}
+    {% set t = s.task %}
+    <article class="task-card student-task-card">
+      <div class="task-cover {{ 'task-cover-pdf' if t.statement_key else 'task-cover-empty' }}">
+        {% if t.statement_key %}
+          <img src="/archivos/enunciado/{{ t.id }}/preview.svg" alt="Vista previa del enunciado de {{ t.title }}" loading="lazy">
+          <div class="cover-shade"></div>
+          <span class="cover-type"><i></i> ENUNCIADO PDF</span>
+        {% else %}
+          <div class="document-art" aria-hidden="true"><div class="document-sheet"><i></i><i></i><i></i><b>∑</b></div><span class="document-orbit"></span><span class="document-orbit document-orbit-b"></span></div>
+          <span class="cover-type cover-type-muted"><i></i> SIN PDF</span>
+        {% endif %}
+        <span class="cover-subject">{{ t.subject or 'CLASE' }}</span>
+        <a class="task-cover-hit" href="/alumno/tareas/{{ s.id }}" aria-label="Abrir tarea {{ t.title }}"></a>
+      </div>
+      <div class="task-card-body">
+        <div class="task-card-topline"><span class="task-index">MISIÓN {{ "%02d"|format(loop.index) }}</span>{{ student_badge(s) }}</div>
+        <h2><a href="/alumno/tareas/{{ s.id }}">{{ t.title }}</a></h2>
+        {% if s.status == 'enviada' and s.correction_score is not none %}<div class="task-grade-row student-grade-row has-grade"><span class="task-grade-symbol">✳</span><span><small>TU NOTA ORIENTATIVA</small><b>{{ '%.1f'|format(s.correction_score)|replace('.', ',') }}<i>/10</i></b><small>Revisada por tu profesor</small></span></div>{% else %}<div class="task-grade-row student-grade-row"><span class="task-grade-symbol">✧</span><span><small>NOTA ORIENTATIVA</small><b class="no-grade">—</b><small>{{ 'Disponible en tu corrección' if s.status == 'enviada' else 'Aparecerá al terminar la corrección' }}</small></span></div>{% endif %}
+        <div class="task-due"><span class="task-due-icon">◷</span><span>Fecha límite</span>{{ due(t) }}</div>
+        <div class="task-card-footer"><span>{{ 'Entrega lista' if s.solution_key else 'Pendiente de entrega' }}</span><a class="task-card-cta" href="/alumno/tareas/{{ s.id }}">{{ 'Ver corrección' if s.status == 'enviada' else ('Ver entrega' if s.solution_key else 'Abrir tarea') }} <b>→</b></a></div>
+      </div>
+    </article>
+  {% endfor %}
+</div></section>
+{% else %}
+<section id="mis-tareas" class="task-empty card"><div class="empty-orbit-graphic" aria-hidden="true"><span class="empty-ring ring-a"></span><span class="empty-ring ring-b"></span><span class="empty-core">✧</span><span class="empty-moon">·</span></div><h2>Tu espacio está despejado</h2><p>Cuando tu profesor te asigne una tarea, la encontrarás aquí.</p></section>
+{% endif %}
 {% endblock %}

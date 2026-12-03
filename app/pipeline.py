@@ -13,6 +13,7 @@ from . import ai
 from .config import settings
 from .db import SessionLocal
 from .files import PDF, TEX, new_key
+from .grading import extract_global_score
 from .latex import CompileResult, check_tex, compile_tex, inject_macros, latex_escape
 from .models import CorrectionJob, JobStatus, Status, Submission, utcnow
 from .storage import get_storage
@@ -189,7 +190,7 @@ def _save_outcome(job_id: int, ctx: dict, outcome: Outcome) -> None:
             values = {
                 "status": Status.REVISION, "correction_pdf_key": pdf_key, "correction_tex_key": tex_key,
                 "correction_source": "tex" if ctx["kind"] == "compile" else "ia", "correction_ready_at": utcnow(),
-                "error_message": None, "failed_tex_key": None,
+                "correction_score": extract_global_score(outcome.tex), "error_message": None, "failed_tex_key": None,
             }
         else:
             failed_key = None
@@ -197,7 +198,10 @@ def _save_outcome(job_id: int, ctx: dict, outcome: Outcome) -> None:
                 failed_key = new_key(prefix, "tex")
                 storage.upload(bucket, failed_key, outcome.tex.encode("utf-8"), TEX)
                 uploaded.append(failed_key)
-            values = {"status": Status.ERROR, "error_message": (outcome.error or "Error desconocido")[:4000], "failed_tex_key": failed_key}
+            values = {
+                "status": Status.ERROR, "correction_score": None,
+                "error_message": (outcome.error or "Error desconocido")[:4000], "failed_tex_key": failed_key,
+            }
     except Exception as exc:
         log.exception("No se pudo guardar el resultado del trabajo %s", job_id)
         try:

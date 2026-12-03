@@ -5,7 +5,7 @@ import logging
 from collections.abc import Iterator
 from pathlib import Path
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -61,4 +61,8 @@ def init_db() -> None:
     from . import models  # noqa: F401  (registra las tablas)
 
     models.Base.metadata.create_all(bind=engine)
+    columns = {column["name"] for column in inspect(engine).get_columns("corr_submissions")}
+    if "correction_score" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE corr_submissions ADD COLUMN correction_score FLOAT NULL"))
     log.info("Tablas comprobadas/creadas en %s", engine.url.render_as_string(hide_password=True))

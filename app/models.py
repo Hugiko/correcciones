@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.dialects.mysql import MEDIUMBLOB, MEDIUMTEXT
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -143,6 +143,7 @@ class Submission(Base):
     failed_tex_key: Mapped[str | None] = mapped_column(String(300), nullable=True)
     correction_source: Mapped[str | None] = mapped_column(String(10), nullable=True)  # ia | manual | tex
     correction_ready_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    correction_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Cada trabajo encolado incrementa la versión; un resultado con versión antigua se descarta.
     job_version: Mapped[int] = mapped_column(Integer, default=0)

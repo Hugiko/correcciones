@@ -140,6 +140,10 @@ Si prefieres guardarlos en **Supabase Storage** (opcional):
 
 Límite de Google: unos 100 destinatarios al día con una cuenta Gmail normal.
 
+### Avisos de entregas al profesor
+
+La app puede avisarte cuando un alumno entregue una solución o suba una nueva versión. Configura `TEACHER_NOTIFICATION_EMAIL` con tu dirección en las variables de entorno de Render (o en `.env` para un entorno local). El aviso utiliza el mismo proveedor de correo que los avisos de corrección.
+
 ### Alternativa: API de Gmail con OAuth
 Render **bloquea el SMTP en el plan gratuito**, así que se usa la API de Gmail, que va por HTTPS. Los avisos salen desde tu Gmail (límite: unos 500 al día).
 
@@ -300,6 +304,7 @@ docker run --env-file .env -p 8000:8000 correcciones
 | `GEMINI_MODEL` | No | Por defecto `gemini-3.8-flash` |
 | `RESEND_API_KEY` | Recomendada | Sin ella, los correos se simulan |
 | `MAIL_FROM` | Con Resend | `Nombre <avisos@tudominio.com>` (dominio verificado) |
+| `TEACHER_NOTIFICATION_EMAIL` | Para avisos de entrega | Correo del profesor que recibe un aviso cuando un alumno entrega o sustituye una solución |
 | `SECRET_KEY` | Sí | Firma las cookies de sesión (Render la genera) |
 | `ADMIN_USER` / `ADMIN_PASSWORD` | Sí | Usuario del profesor. Si cambias la contraseña aquí, se actualiza al reiniciar. |
 | `BASE_URL` | No en Render | URL pública que aparece en los correos (por defecto, la de Render) |

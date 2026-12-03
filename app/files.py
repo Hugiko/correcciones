@@ -133,6 +133,7 @@ def discard_correction(sub: Submission) -> None:
     _safe_delete(settings.bucket_correcciones, [sub.correction_pdf_key, sub.correction_tex_key, sub.failed_tex_key])
     sub.correction_pdf_key = sub.correction_tex_key = sub.failed_tex_key = None
     sub.correction_source = sub.correction_ready_at = None
+    sub.correction_score = None
 
 
 def delete_submission_files(sub: Submission) -> None:

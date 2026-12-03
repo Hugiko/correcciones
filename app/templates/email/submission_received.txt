@@ -1,0 +1,8 @@
+{{ app_name }} · Nueva entrega
+
+{{ nombre }} {{ 'ha subido una nueva versión de' if reentrega else 'ha entregado' }} la tarea «{{ titulo }}».
+
+Abrir entrega para revisarla:
+{{ url_revision }}
+
+La corrección se está preparando para que puedas revisarla.

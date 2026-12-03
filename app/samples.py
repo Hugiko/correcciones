@@ -3,6 +3,7 @@ from .prompts import PREAMBLE
 
 SAMPLE_BODY = r"""
 \begin{document}
+% NOTA_GLOBAL: 5/10
 \begin{center}{\Large\bfseries Corrección: \titulotarea}\\[2pt] Alumno/a: \nombrealumno\end{center}
 \section{Enunciado}
 Calcula la velocidad media de un móvil que recorre \SI{100}{m} en \SI{20}{s}.

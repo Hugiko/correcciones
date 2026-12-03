@@ -2,31 +2,43 @@
 {% from "_macros.html" import due with context %}
 {% block title %}Tareas{% endblock %}
 {% block content %}
-<div class="page-head">
-  <h1>Tareas</h1>
-  <a class="btn btn-primary" href="/admin/tareas/nueva">+ Nueva tarea</a>
+<div class="page-head task-page-head">
+  <div><div class="eyebrow"><span class="eyebrow-line"></span> ARCHIVO DE CLASE</div><h1>Tareas</h1><p class="muted">Cada misión empieza con un buen enunciado.</p></div>
+  <div class="task-head-actions">
+    <div class="task-overall-average"><span>MEDIA GLOBAL</span>{% if general_grade is not none %}<strong>{{ '%.1f'|format(general_grade)|replace('.', ',') }}<small>/10</small></strong><small>{{ graded_task_count }} {{ 'tarea con notas' if graded_task_count == 1 else 'tareas con notas' }}</small>{% else %}<strong>—</strong><small>Aún no hay notas</small>{% endif %}</div>
+    <a class="btn btn-primary" href="/admin/tareas/nueva"><span aria-hidden="true">＋</span> Nueva tarea</a>
+  </div>
 </div>
-<section class="card">
 {% if tasks %}
-  <table class="table">
-    <thead><tr><th>Título</th><th>Asignatura</th><th>Fecha límite</th><th>Entregas</th><th>Por revisar</th><th></th></tr></thead>
-    <tbody>
-    {% for t in tasks %}
-      {% set st = stats.get(t.id, {}) %}
-      {% set total = st.values() | sum %}
-      <tr>
-        <td data-label="Título"><a href="/admin/tareas/{{ t.id }}">{{ t.title }}</a>{% if not t.statement_key %} <span class="muted small">(sin PDF)</span>{% endif %}</td>
-        <td data-label="Asignatura">{{ t.subject or '—' }}</td>
-        <td data-label="Fecha límite">{{ due(t) }}</td>
-        <td data-label="Entregas">{{ total - st.get('pendiente', 0) }} / {{ total }}</td>
-        <td data-label="Por revisar">{{ st.get('revision', 0) }}{% if st.get('error') %} <span class="badge badge-error">{{ st.get('error') }} error</span>{% endif %}</td>
-        <td><a class="btn btn-small" href="/admin/tareas/{{ t.id }}">Ver</a></td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p class="muted">Todavía no hay tareas. <a href="/admin/tareas/nueva">Crea la primera</a>.</p>
-{% endif %}
+<section class="task-grid admin-task-grid" aria-label="Tareas creadas">
+  {% for t in tasks %}
+    {% set st = stats.get(t.id, {}) %}
+    {% set total = st.values() | sum %}
+    <article class="task-card">
+      <div class="task-cover {{ 'task-cover-pdf' if t.statement_key else 'task-cover-empty' }}">
+        {% if t.statement_key %}
+          <img src="/archivos/enunciado/{{ t.id }}/preview.svg" alt="Vista previa del enunciado de {{ t.title }}" loading="lazy">
+          <div class="cover-shade"></div>
+          <span class="cover-type"><i></i> ENUNCIADO PDF</span>
+        {% else %}
+          <div class="document-art" aria-hidden="true"><div class="document-sheet"><i></i><i></i><i></i><b>∑</b></div><span class="document-orbit"></span><span class="document-orbit document-orbit-b"></span></div>
+          <span class="cover-type cover-type-muted"><i></i> SIN PDF</span>
+        {% endif %}
+        <span class="cover-subject">{{ t.subject or 'CLASE' }}</span>
+        <a class="task-cover-hit" href="/admin/tareas/{{ t.id }}" aria-label="Abrir tarea {{ t.title }}"></a>
+      </div>
+      <div class="task-card-body">
+        <div class="task-card-topline"><span class="task-index">TAREA {{ "%02d"|format(loop.index) }}</span><span class="task-open-mark">↗</span></div>
+        <h2><a href="/admin/tareas/{{ t.id }}">{{ t.title }}</a></h2>
+        {% set grade = grades.get(t.id) %}
+        <div class="task-grade-row {{ 'has-grade' if grade else '' }}"><span class="task-grade-symbol">✳</span><span><small>MEDIA ORIENTATIVA</small>{% if grade %}<b>{{ '%.1f'|format(grade.mean)|replace('.', ',') }}<i>/10</i></b><small>{{ grade.count }} {{ 'nota' if grade.count == 1 else 'notas' }}</small>{% else %}<b class="no-grade">—</b><small>Sin calificaciones todavía</small>{% endif %}</span></div>
+        <div class="task-due"><span class="task-due-icon">◷</span><span>Fecha límite</span>{{ due(t) }}</div>
+        <div class="task-card-footer"><span><b>{{ total - st.get('pendiente', 0) }}</b> / {{ total }} entregas</span><span class="task-review-count">{{ st.get('revision', 0) }} por revisar</span></div>
+      </div>
+    </article>
+  {% endfor %}
 </section>
+{% else %}
+<section class="task-empty card"><div class="empty-orbit-graphic" aria-hidden="true"><span class="empty-ring ring-a"></span><span class="empty-ring ring-b"></span><span class="empty-core">◇</span><span class="empty-moon">·</span></div><h2>Aún no hay tareas en órbita</h2><p>Crea la primera, añade el enunciado y asígnala a tus alumnos.</p><a class="btn btn-primary" href="/admin/tareas/nueva">＋ Crear primera tarea</a></section>
+{% endif %}
 {% endblock %}

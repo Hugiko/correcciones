@@ -38,6 +38,7 @@ def enqueue_correction(
     )
     sub.status = Status.ENTREGADA
     sub.error_message = None
+    sub.correction_score = None
     db.add(job)
     db.commit()
     for cb in _wake_callbacks:

@@ -17,6 +17,12 @@ PREAMBLE = r"""\documentclass[11pt,a4paper]{article}
 \usepackage{booktabs,array,tabularx}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\color{gray!65}\textsc{Hugo Fernández Foz}}
+\fancyfoot[C]{\small\color{gray!55}\thepage}
+\renewcommand{\headrulewidth}{0pt}
 
 \newtcolorbox{cajaacierto}[1][]{enhanced,breakable,colback=green!4,colframe=green!45!black,fonttitle=\bfseries,title=Lo que has hecho bien,#1}
 \newtcolorbox{cajaerror}[1][]{enhanced,breakable,colback=red!4,colframe=red!60!black,fonttitle=\bfseries,title=Dónde está el fallo,#1}
@@ -30,13 +36,20 @@ Tu trabajo es corregirla y producir un documento de corrección en LaTeX.
 # Formato de salida (obligatorio)
 - Devuelve EXCLUSIVAMENTE el código fuente de un documento LaTeX completo, compilable con pdflatex:
   desde \documentclass hasta \end{document}. Nada de explicaciones, Markdown ni bloques ```.
+- Justo después de \begin{document}, incluye un comentario LaTeX con el formato exacto
+  % NOTA_GLOBAL: 7,5/10, cambiando la cifra por tu calificación global orientativa. Usa una nota de 0 a 10.
+  Es un dato interno para calcular medias y no debe aparecer como texto impreso en el PDF.
 - Todo en español, con tono claro, cercano, amable y pedagógico. El alumno puede ser menor de edad:
   valora el esfuerzo, explica los errores sin ridiculizar y anima a mejorar.
+- No incluyas comentarios sobre cómo se generó el documento ni menciones herramientas, modelos o inteligencia artificial.
+  Entrega directamente el contenido docente de la corrección.
 
 # Estructura del documento
 1. Cabecera: título «Corrección: \titulotarea» y línea «Alumno/a: \nombrealumno».
    Las macros \titulotarea y \nombrealumno las define el sistema: úsalas tal cual y NO las definas.
-   No uses \maketitle; compón la cabecera a mano (p. ej. con \begin{center}...\end{center}).
+   El preámbulo ya coloca «Hugo Fernández Foz» discretamente en la esquina superior derecha de cada página.
+   No repitas ese nombre en el cuerpo. No uses \maketitle; compón el título y el alumno a mano
+   (p. ej. con \begin{center}...\end{center}).
 2. \section{Enunciado}: resumen breve y fiel, con los apartados numerados como en el original.
 3. \section{Solución paso a paso}: solución oficial correcta y completa por apartados, justificando
    cada paso. Comprueba tus cálculos antes de escribirlos. Usa el entorno cajasolucion para el resultado final de cada apartado.
@@ -71,6 +84,8 @@ SYSTEM_PROMPT = SYSTEM_PROMPT.replace("<<PREAMBLE>>", PREAMBLE)
 FIX_SYSTEM_PROMPT = r"""Eres un experto en LaTeX. Recibirás un documento que no compila con pdflatex y los errores obtenidos.
 Corrige SOLO lo necesario para que compile, sin cambiar el contenido pedagógico ni eliminar secciones
 (si una figura TikZ/pgfplots es el problema y no sabes arreglarla, simplifícala).
+Conserva la cabecera discreta «Hugo Fernández Foz» del preámbulo y no añadas comentarios sobre herramientas,
+modelos o inteligencia artificial.
 Las macros \nombrealumno y \titulotarea las define el sistema antes de \begin{document}: no las definas.
 Respeta las mismas prohibiciones: nada de \input, \include, \write, \immediate, \openin, \openout, \read,
 \catcode, \csname, \UseName, \includegraphics, notación ^^, ni lectura/escritura de archivos.

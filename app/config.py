@@ -85,6 +85,7 @@ class Settings:
     gmail_client_secret: str
     gmail_refresh_token: str
     gmail_sender: str
+    teacher_notification_email: str
     # Varios
     max_upload_mb: int
     session_max_age: int
@@ -164,6 +165,7 @@ def load_settings() -> Settings:
         gmail_client_secret=_env("GMAIL_CLIENT_SECRET"),
         gmail_refresh_token=_env("GMAIL_REFRESH_TOKEN"),
         gmail_sender=_env("GMAIL_SENDER"),
+        teacher_notification_email=_env("TEACHER_NOTIFICATION_EMAIL"),
         max_upload_mb=_int("MAX_UPLOAD_MB", 20),
         session_max_age=_int("SESSION_MAX_AGE", 8 * 3600),
         timezone=_env("TIMEZONE", "Europe/Madrid"),

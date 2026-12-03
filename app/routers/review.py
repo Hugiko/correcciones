@@ -158,6 +158,7 @@ def upload_manual_pdf(request: Request, submission_id: int, pdf: UploadFile | No
     invalidate_jobs(db, sub)  # una corrección automática en curso ya no debe sobrescribir esta
     sub.correction_pdf_key, sub.correction_source = key, "manual"
     sub.correction_ready_at, sub.error_message = utcnow(), None
+    sub.correction_score = None
     sub.status = Status.REVISION
     db.commit()
     if old:
