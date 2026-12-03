@@ -1,64 +1,91 @@
 {% extends "base.html" %}
 {% from "_macros.html" import badge with context %}
-{% block title %}Inicio{% endblock %}
+{% block title %}Panel general{% endblock %}
 {% block content %}
-<div class="page-head">
-  <h1>Panel del profesor</h1>
-  <div class="actions">
-    <a class="btn" href="/admin/alumnos/nuevo">+ Alumno</a>
-    <a class="btn btn-primary" href="/admin/tareas/nueva">+ Tarea</a>
+<section class="mission-hero">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="eyebrow-line"></span> CENTRO DE MANDO · AULA</div>
+    <h1>El aprendizaje<br>no tiene <em>límites.</em></h1>
+    <p>Tu espacio para organizar las clases, acompañar cada entrega y ayudar a tus alumnos a llegar más lejos.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="/admin/tareas/nueva"><span aria-hidden="true">＋</span> Crear una tarea <span aria-hidden="true">→</span></a>
+      <a class="btn btn-ghost" href="/admin/entregas"><span aria-hidden="true">⌁</span> Ver entregas</a>
+    </div>
+    <div class="subject-chips"><span>Física</span><span>Matemáticas</span><span>Ciencias</span><span>Y mucho más</span></div>
   </div>
-</div>
+  <div class="hero-art" aria-hidden="true">
+    <svg class="hero-orbit-art" viewBox="0 0 640 470" role="presentation">
+      <defs>
+        <radialGradient id="planet" cx="34%" cy="28%"><stop offset="0" stop-color="#b5efff"/><stop offset=".18" stop-color="#48b6f1"/><stop offset=".52" stop-color="#1466bd"/><stop offset=".82" stop-color="#092a59"/><stop offset="1" stop-color="#030c1b"/></radialGradient>
+        <linearGradient id="book" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f4fbff"/><stop offset="1" stop-color="#77d2ff"/></linearGradient>
+        <radialGradient id="glow"><stop stop-color="#43c9ff" stop-opacity=".32"/><stop offset="1" stop-color="#43c9ff" stop-opacity="0"/></radialGradient>
+        <clipPath id="planetClip"><circle cx="368" cy="220" r="145"/></clipPath>
+      </defs>
+      <circle cx="368" cy="220" r="218" fill="url(#glow)"/>
+      <g fill="#d5f3ff"><circle cx="98" cy="64" r="1.7"/><circle cx="177" cy="108" r="1"/><circle cx="492" cy="75" r="1.8"/><circle cx="555" cy="193" r="1.1"/><circle cx="106" cy="300" r="1.4"/><circle cx="508" cy="372" r="1.3"/><circle cx="259" cy="48" r="1"/><circle cx="584" cy="286" r="1.6"/></g>
+      <g fill="none" stroke="#43bfff" stroke-opacity=".55"><ellipse cx="368" cy="220" rx="264" ry="91" transform="rotate(-22 368 220)"/><ellipse cx="368" cy="220" rx="234" ry="132" transform="rotate(24 368 220)" stroke-dasharray="3 9"/><path d="M72 369C208 266 422 104 637 92" stroke-opacity=".3"/></g>
+      <circle cx="368" cy="220" r="151" fill="none" stroke="#5bd1ff" stroke-opacity=".8" stroke-width="2"/>
+      <circle cx="368" cy="220" r="145" fill="url(#planet)"/>
+      <g clip-path="url(#planetClip)" fill="#55cfb4" opacity=".8"><path d="M231 151l43-22 26 9 10 24-19 18-6 28-23 13-27-18-28-3-7-23z"/><path d="M327 251l29-21 25 6 22 22-4 38-22 21-9 40-24 13-18-33-14-31 6-29z"/><path d="M409 124l40-19 34 8 13 24-22 14-7 32-27 4-16-22-22-10z"/><path d="M467 269l30-13 18 19-9 28-29 12-19-19z"/></g>
+      <path d="M236 260c45 47 101 73 157 74" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="20"/>
+      <g transform="translate(302 190)" filter="drop-shadow(0 10px 20px #020711aa)">
+        <path d="M0 13c24-13 48-13 70 0v57C47 58 23 58 0 70z" fill="url(#book)"/><path d="M70 13c24-13 48-13 70 0v57c-23-12-47-12-70 0z" fill="#d8f3ff"/><path d="M70 14v56" stroke="#278bd0" stroke-width="3"/><path d="M13 25c15-6 29-6 42-1M13 36c13-4 25-4 37 0M83 25c14-6 28-6 42-1M83 36c13-4 25-4 37 0" fill="none" stroke="#4f9bd0" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(514 112)"><circle r="24" fill="#101f39" stroke="#62d5ff" stroke-opacity=".75"/><path d="M-5-8h10l5 8-5 8H-5l-5-8z" fill="none" stroke="#81e5ff" stroke-width="2"/><circle r="3" fill="#81e5ff"/></g>
+      <g transform="translate(160 333)"><circle r="20" fill="#0e1b31" stroke="#38d9ad" stroke-opacity=".7"/><path d="M0-10l9 5v8c0 6-5 10-9 12-4-2-9-6-9-12v-8z" fill="none" stroke="#38d9ad" stroke-width="2"/><path d="M-4 0l3 3 6-7" fill="none" stroke="#38d9ad" stroke-width="2"/></g>
+      <g transform="translate(451 356)"><rect width="124" height="53" rx="12" fill="#0b172a" stroke="#26466e"/><circle cx="19" cy="19" r="4" fill="#32d7a4"/><text x="33" y="23" fill="#d9e8fb" font-size="11" font-family="system-ui">Aula conectada</text><text x="17" y="41" fill="#839bb8" font-size="9" font-family="system-ui">Todo listo para aprender</text></g>
+    </svg>
+    <div class="hero-art-caption"><span>01</span> CONOCIMIENTO EN MOVIMIENTO</div>
+  </div>
+  <div class="hero-stars" aria-hidden="true">✦</div>
+</section>
 
-<div class="stats">
-  <a class="stat" href="/admin/entregas?estado=revision"><b>{{ counts.get(Status.REVISION, 0) }}</b><span>Para revisar</span></a>
-  <a class="stat" href="/admin/entregas?estado=corrigiendo"><b>{{ counts.get(Status.ENTREGADA, 0) + counts.get(Status.CORRIGIENDO, 0) }}</b><span>En corrección</span></a>
-  <a class="stat" href="/admin/entregas?estado=pendiente"><b>{{ counts.get(Status.PENDIENTE, 0) }}</b><span>Sin entregar</span></a>
-  <a class="stat" href="/admin/entregas?estado=enviada"><b>{{ counts.get(Status.ENVIADA, 0) }}</b><span>Enviadas</span></a>
-  <a class="stat {{ 'stat-alert' if counts.get(Status.ERROR) else '' }}" href="/admin/entregas?estado=error"><b>{{ counts.get(Status.ERROR, 0) }}</b><span>Con error</span></a>
-  <a class="stat" href="/admin/alumnos"><b>{{ n_students }}</b><span>Alumnos</span></a>
-</div>
+<div class="section-kicker"><span>RESUMEN DE LA MISIÓN</span><span class="section-rule"></span><span class="section-date">TU AULA, DE UN VISTAZO</span></div>
+<section class="stats stats-space" aria-label="Resumen del aula">
+  <a class="stat stat-cyan" href="/admin/entregas?estado=revision"><span class="stat-icon">✧</span><span class="stat-number">{{ counts.get(Status.REVISION, 0) }}</span><span class="stat-label">Para revisar</span><span class="stat-foot">Correcciones listas <b>↗</b></span></a>
+  <a class="stat stat-violet" href="/admin/entregas?estado=corrigiendo"><span class="stat-icon">⌁</span><span class="stat-number">{{ counts.get(Status.ENTREGADA, 0) + counts.get(Status.CORRIGIENDO, 0) }}</span><span class="stat-label">En corrección</span><span class="stat-foot">Proceso activo <b>↗</b></span></a>
+  <a class="stat stat-orange" href="/admin/entregas?estado=pendiente"><span class="stat-icon">◷</span><span class="stat-number">{{ counts.get(Status.PENDIENTE, 0) }}</span><span class="stat-label">Por entregar</span><span class="stat-foot">Tareas asignadas <b>↗</b></span></a>
+  <a class="stat stat-green" href="/admin/alumnos"><span class="stat-icon">◎</span><span class="stat-number">{{ n_students }}</span><span class="stat-label">Alumnos</span><span class="stat-foot">En tu espacio <b>↗</b></span></a>
+</section>
 
 {% if errors %}
-<section class="card card-alert">
-  <h2>⚠ Correcciones con error</h2>
-  <p class="muted">El proceso automático falló. Abre cada una para ver el motivo, regenerarla o subir una corrección manual.</p>
-  <ul class="list">
-  {% for s in errors %}
-    <li><a href="/admin/entregas/{{ s.id }}">{{ s.task.title }} — {{ s.student.display_name }}</a>
-      <span class="muted small">{{ (s.error_message or '')[:140] }}</span></li>
-  {% endfor %}
-  </ul>
-</section>
+<section class="card card-alert"><div class="panel-title"><span class="panel-icon orange-icon">⚠</span><div><h2>Necesitan atención</h2><p>Algunas correcciones encontraron un obstáculo.</p></div></div><ul class="list">
+{% for s in errors %}<li><a href="/admin/entregas/{{ s.id }}">{{ s.task.title }} — {{ s.student.display_name }}</a><span class="muted small">{{ (s.error_message or '')[:140] }}</span></li>{% endfor %}
+</ul></section>
 {% endif %}
 
-<section class="card">
-  <h2>Listas para revisar</h2>
-  {% if to_review %}
-  <table class="table">
-    <thead><tr><th>Tarea</th><th>Alumno</th><th>Corrección lista</th><th></th></tr></thead>
-    <tbody>
-    {% for s in to_review %}
-      <tr>
-        <td data-label="Tarea">{{ s.task.title }}</td>
-        <td data-label="Alumno">{{ s.student.display_name }}</td>
-        <td data-label="Lista">{{ s.correction_ready_at | dt }}</td>
-        <td><a class="btn btn-small btn-primary" href="/admin/entregas/{{ s.id }}">Revisar</a></td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}<p class="muted">No hay correcciones pendientes de revisar.</p>{% endif %}
-</section>
+<div class="dashboard-grid">
+  <section class="card dashboard-review">
+    <div class="panel-heading"><div class="panel-title"><span class="panel-icon cyan-icon">✧</span><div><h2>Estación de revisión</h2><p>Entregas listas para tu mirada</p></div></div><a class="panel-link" href="/admin/entregas?estado=revision">Ver todas <span>→</span></a></div>
+    {% if to_review %}
+    <div class="table-scroll"><table class="table">
+      <thead><tr><th>Tarea</th><th>Alumno</th><th>Corrección lista</th><th></th></tr></thead>
+      <tbody>{% for s in to_review %}<tr><td data-label="Tarea"><a href="/admin/entregas/{{ s.id }}">{{ s.task.title }}</a>{% if s.task.subject %}<span class="table-subject">{{ s.task.subject }}</span>{% endif %}</td><td data-label="Alumno">{{ s.student.display_name }}</td><td data-label="Lista">{{ s.correction_ready_at | dt }}</td><td><a class="btn btn-small btn-primary" href="/admin/entregas/{{ s.id }}">Revisar <span>→</span></a></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}
+    <div class="empty-orbit"><div class="empty-orbit-graphic" aria-hidden="true"><span class="empty-ring ring-a"></span><span class="empty-ring ring-b"></span><span class="empty-core">✧</span><span class="empty-moon">·</span></div><div><b>Estación despejada</b><p>Cuando haya una corrección lista, aparecerá aquí para que puedas revisarla.</p></div><a href="/admin/entregas">Explorar entregas <span>→</span></a></div>
+    {% endif %}
+  </section>
+
+  <section class="card mission-map-card">
+    <div class="panel-heading"><div class="panel-title"><span class="panel-icon blue-icon">⌖</span><div><h2>Mapa del aula</h2><p>Tu espacio de aprendizaje</p></div></div><span class="live-pill"><i></i> EN LÍNEA</span></div>
+    <div class="class-map" aria-hidden="true">
+      <svg viewBox="0 0 440 225" role="presentation">
+        <defs><radialGradient id="mapEarth"><stop stop-color="#4ca8e9"/><stop offset=".7" stop-color="#155190"/><stop offset="1" stop-color="#0a1a34"/></radialGradient><radialGradient id="mapGlow"><stop stop-color="#37baff" stop-opacity=".35"/><stop offset="1" stop-color="#37baff" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="216" cy="119" r="99" fill="url(#mapGlow)"/><g fill="none" stroke="#35baff" stroke-opacity=".55"><ellipse cx="216" cy="119" rx="182" ry="56" transform="rotate(-17 216 119)"/><ellipse cx="216" cy="119" rx="166" ry="83" transform="rotate(21 216 119)" stroke-dasharray="3 8"/><ellipse cx="216" cy="119" rx="126" ry="48" transform="rotate(54 216 119)" stroke-opacity=".3"/></g>
+        <circle cx="216" cy="119" r="67" fill="url(#mapEarth)" stroke="#65d5ff" stroke-opacity=".65"/>
+        <path d="M163 94l22-18 17 4 9 16-14 9-5 17-17 8-17-12-7-13zM221 126l18-12 15 7 11 19-10 14-4 22-15 6-10-19-9-13zM245 77l21-10 18 7 7 13-14 9-15-6-10 5-11-8z" fill="#37cbaa" fill-opacity=".82"/>
+        <g><circle cx="78" cy="99" r="7" fill="#35dba5"/><circle cx="78" cy="99" r="14" fill="none" stroke="#35dba5" stroke-opacity=".4"/><circle cx="347" cy="61" r="7" fill="#c68cff"/><circle cx="347" cy="61" r="14" fill="none" stroke="#c68cff" stroke-opacity=".4"/><circle cx="341" cy="180" r="7" fill="#4bcaff"/><circle cx="341" cy="180" r="14" fill="none" stroke="#4bcaff" stroke-opacity=".4"/></g>
+      </svg>
+      <span class="map-label map-label-a"><i></i> Entregas</span><span class="map-label map-label-b"><i></i> Tareas</span><span class="map-label map-label-c"><i></i> Alumnos</span>
+    </div>
+    <div class="map-links"><a href="/admin/entregas"><span>▤</span> Entregas <b>↗</b></a><a href="/admin/tareas"><span>◇</span> Tareas <b>↗</b></a><a href="/admin/alumnos"><span>◎</span> Alumnos <b>↗</b></a></div>
+  </section>
+</div>
 
 {% if in_progress %}
-<section class="card">
-  <h2>En corrección automática</h2>
-  <ul class="list">
-  {% for s in in_progress %}
-    <li><a href="/admin/entregas/{{ s.id }}">{{ s.task.title }} — {{ s.student.display_name }}</a> {{ badge(s) }}</li>
-  {% endfor %}
-  </ul>
+<section class="card in-progress-card"><div class="panel-heading"><div class="panel-title"><span class="panel-icon violet-icon">⌁</span><div><h2>En curso</h2><p>La inteligencia artificial está trabajando en estas entregas</p></div></div><span class="live-pill"><i></i> PROCESANDO</span></div>
+  <ul class="list">{% for s in in_progress %}<li><a href="/admin/entregas/{{ s.id }}">{{ s.task.title }} — {{ s.student.display_name }}</a>{{ badge(s) }}</li>{% endfor %}</ul>
 </section>
 {% endif %}
 {% endblock %}
